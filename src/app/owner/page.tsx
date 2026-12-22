@@ -14,6 +14,7 @@ import {
 import { useClinic } from "@/context/ClinicContext";
 import { StatusPill } from "@/components/StatusPill";
 import { DoctorWorkspace } from "@/components/DoctorWorkspace";
+import { OwnerAnalytics } from "@/components/OwnerAnalytics";
 import { calcAppointmentTotal, formatINR } from "@/lib/format";
 import { StaffMember } from "@/types/clinic";
 
@@ -197,6 +198,12 @@ export default function OwnerPanelPage() {
                 </div>
               </div>
             </div>
+
+            {/* Visual 7-Day Revenue & Booking Mix Analytics */}
+            <OwnerAnalytics
+              appointments={state.appointments}
+              todayRevenue={totalRevenue}
+            />
 
             <div className="grid gap-5 lg:grid-cols-12">
               {/* Patient Live & Past History Inspector */}

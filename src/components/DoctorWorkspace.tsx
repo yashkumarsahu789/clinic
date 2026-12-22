@@ -8,12 +8,38 @@ import {
   History,
   Pill,
   Plus,
+  Printer,
+  Sparkles,
   Stethoscope,
   Trash2,
 } from "lucide-react";
 import { useClinic } from "@/context/ClinicContext";
 import { StatusPill } from "@/components/StatusPill";
+import { InvoiceModal } from "@/components/InvoiceModal";
 import { calcAppointmentTotal, formatINR } from "@/lib/format";
+
+const QUICK_RX_TEMPLATES = [
+  {
+    label: "Viral Fever",
+    diagnosis: "Acute viral fever with mild fatigue",
+    notes: "Rest, warm fluids, light diet. Monitor temperature; return if fever persists >48 hrs.",
+  },
+  {
+    label: "Allergic Rhinitis",
+    diagnosis: "Allergic rhinitis / sinus irritation",
+    notes: "Steam inhalation twice daily, avoid dust & chilled beverages.",
+  },
+  {
+    label: "Acidity / Gastritis",
+    diagnosis: "Acute acid peptic gastritis",
+    notes: "Small frequent meals, avoid spicy/oily food, drink plenty of water.",
+  },
+  {
+    label: "Routine Checkup",
+    diagnosis: "Stable vitals — routine preventive review",
+    notes: "Continue balanced diet & 30 min daily walk. Next review in 3 months.",
+  },
+];
 
 export function DoctorWorkspace({ doctorIdOverride }: { doctorIdOverride?: string }) {
   const {
@@ -66,6 +92,7 @@ export function DoctorWorkspace({ doctorIdOverride }: { doctorIdOverride?: strin
   const [followUpMode, setFollowUpMode] = useState<
     "none" | "direct" | "receptionist"
   >("receptionist");
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
 
   useEffect(() => {
     if (!selectedApt) {
@@ -279,6 +306,26 @@ export function DoctorWorkspace({ doctorIdOverride }: { doctorIdOverride?: strin
                       : `${selectedApt.assumeTimeMins} min`}
                   </strong>
                 </span>
+              </div>
+
+              {/* Quick Clinical Templates */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                  <Sparkles className="h-3 w-3 text-teal-600" />
+                  1-Click Rx Templates:
+                </span>
+                {QUICK_RX_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.label}
+                    type="button"
+                    onClick={() =>
+                      updateDoctorNotes(selectedApt.id, tpl.diagnosis, tpl.notes)
+                    }
+                    className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-medium text-teal-800 hover:bg-teal-100"
+                  >
+                    {tpl.label}
+                  </button>
+                ))}
               </div>
 
               {/* Diagnosis & Notes */}
@@ -510,29 +557,39 @@ export function DoctorWorkspace({ doctorIdOverride }: { doctorIdOverride?: strin
                     {formatINR(bill.grandTotal)}
                   </span>
                 </div>
-                <button
-                  disabled={selectedApt.status === "completed"}
-                  onClick={() =>
-                    completeAppointment(
-                      selectedApt.id,
-                      followUpMode === "none"
-                        ? undefined
-                        : {
-                            mode: followUpMode,
-                            date: followUpDate,
-                            reason:
-                              followUpReason ||
-                              `Follow-up review for ${selectedApt.diagnosis || selectedApt.reason}`,
-                          }
-                    )
-                  }
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  {selectedApt.status === "completed"
-                    ? "Session Completed"
-                    : "Complete Session & Save History"}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setInvoiceOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:border-teal-500 hover:text-teal-700"
+                  >
+                    <Printer className="h-4 w-4" />
+                    Print Rx & Bill
+                  </button>
+                  <button
+                    disabled={selectedApt.status === "completed"}
+                    onClick={() =>
+                      completeAppointment(
+                        selectedApt.id,
+                        followUpMode === "none"
+                          ? undefined
+                          : {
+                              mode: followUpMode,
+                              date: followUpDate,
+                              reason:
+                                followUpReason ||
+                                `Follow-up review for ${selectedApt.diagnosis || selectedApt.reason}`,
+                            }
+                      )
+                    }
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    {selectedApt.status === "completed"
+                      ? "Session Completed"
+                      : "Complete Session & Save History"}
+                  </button>
+                </div>
               </div>
             </>
           ) : (
@@ -542,6 +599,17 @@ export function DoctorWorkspace({ doctorIdOverride }: { doctorIdOverride?: strin
           )}
         </section>
       </div>
+
+      {selectedApt && (
+        <InvoiceModal
+          open={invoiceOpen}
+          onClose={() => setInvoiceOpen(false)}
+          appointment={selectedApt}
+          patient={patient}
+          doctor={doctor}
+          settings={state.settings}
+        />
+      )}
     </div>
   );
 }

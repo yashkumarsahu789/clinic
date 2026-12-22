@@ -6,12 +6,16 @@ import {
   CheckCircle2,
   Gift,
   PhoneCall,
+  Printer,
+  Search,
   UserPlus,
   WalletCards,
 } from "lucide-react";
 import { useClinic } from "@/context/ClinicContext";
 import { StatusPill } from "@/components/StatusPill";
+import { InvoiceModal } from "@/components/InvoiceModal";
 import { calcAppointmentTotal, formatINR } from "@/lib/format";
+import { Appointment } from "@/types/clinic";
 import { TODAY } from "@/data/mockData";
 
 export default function ReceptionistPanelPage() {
@@ -41,6 +45,11 @@ export default function ReceptionistPanelPage() {
   const [emReason, setEmReason] = useState("");
   const [emDocId, setEmDocId] = useState(state.doctors[0]?.id ?? "doc-1");
   const [emUpiRef, setEmUpiRef] = useState("");
+
+  // Search, filter & printable invoice state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [invoiceApt, setInvoiceApt] = useState<Appointment | null>(null);
 
   const handleWalkIn = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,6 +95,18 @@ export default function ReceptionistPanelPage() {
   const pendingFollowUps = state.followUpRequests.filter(
     (r) => r.status === "pending"
   );
+
+  const filteredAppointments = state.appointments.filter((apt) => {
+    const matchesStatus =
+      statusFilter === "all" || apt.status === statusFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      apt.patientName.toLowerCase().includes(q) ||
+      apt.patientPhone.toLowerCase().includes(q) ||
+      apt.appointmentNumber.toLowerCase().includes(q);
+    return matchesStatus && matchesQuery;
+  });
 
   return (
     <div className="space-y-6">
@@ -199,10 +220,43 @@ export default function ReceptionistPanelPage() {
 
         {/* Online Verification + Unified Queue Table */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <CheckCircle2 className="h-4 w-4 text-teal-600" />
-            Today&apos;s Queue & Online Verification
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <CheckCircle2 className="h-4 w-4 text-teal-600" />
+              Today&apos;s Queue & Online Verification
+            </h2>
+            <div className="relative w-full sm:w-56">
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, phone, APT..."
+                className="w-full rounded-lg border border-slate-300 bg-slate-50 py-1.5 pl-8 pr-2.5 text-xs focus:border-teal-500 focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {[
+              { id: "all", label: "All" },
+              { id: "pending_verification", label: "To Verify" },
+              { id: "waiting", label: "Waiting" },
+              { id: "in_consultation", label: "In Cabin" },
+              { id: "completed", label: "Completed" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setStatusFilter(f.id)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  statusFilter === f.id
+                    ? "bg-teal-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
 
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-xs">
@@ -217,7 +271,7 @@ export default function ReceptionistPanelPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {state.appointments.map((apt) => (
+                {filteredAppointments.map((apt) => (
                   <tr key={apt.id}>
                     <td className="py-3 pr-3 font-mono font-semibold text-slate-900">
                       #{apt.queueNumber}
@@ -311,7 +365,15 @@ export default function ReceptionistPanelPage() {
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => setInvoiceApt(apt)}
+                      title="Print receipt slip"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-500 hover:text-teal-700"
+                    >
+                      <Printer className="h-3 w-3" />
+                      Slip
+                    </button>
                     <StatusPill status={apt.paymentStatus} />
                     {apt.paymentStatus !== "paid" && (
                       <button
@@ -460,6 +522,17 @@ export default function ReceptionistPanelPage() {
           </div>
         </div>
       </section>
+
+      {invoiceApt && (
+        <InvoiceModal
+          open={Boolean(invoiceApt)}
+          onClose={() => setInvoiceApt(null)}
+          appointment={invoiceApt}
+          patient={state.patients.find((p) => p.id === invoiceApt.patientId)}
+          doctor={state.doctors.find((d) => d.id === invoiceApt.doctorId)}
+          settings={state.settings}
+        />
+      )}
     </div>
   );
 }

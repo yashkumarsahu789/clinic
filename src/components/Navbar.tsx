@@ -40,10 +40,13 @@ export function Navbar() {
     <header className="sticky top-0 z-40">
       {/* Live Editable Offers Banner */}
       {state.settings.offersBannerActive && (
-        <div className="bg-teal-700 px-4 py-2 text-center text-xs font-medium text-white sm:text-sm">
+        <div className="bg-gradient-to-r from-slate-900 via-teal-800 to-slate-900 px-4 py-2 text-center text-xs font-medium text-white sm:text-sm">
           <div className="mx-auto flex max-w-7xl items-center justify-center gap-2">
+            <span className="live-dot hidden h-2 w-2 shrink-0 rounded-full bg-emerald-400 sm:inline-block" />
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-            <span>{state.settings.offersBannerText}</span>
+            <span className="truncate sm:whitespace-normal">
+              {state.settings.offersBannerText}
+            </span>
           </div>
         </div>
       )}
