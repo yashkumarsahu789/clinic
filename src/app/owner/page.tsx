@@ -1,22 +1,34 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
-  Crown,
-  IndianRupee,
-  Megaphone,
-  Pill,
+  ArrowLeftRight,
+  BarChart3,
+  CreditCard,
+  LayoutGrid,
+  Package,
   Plus,
+  ShieldCheck,
   Stethoscope,
   Users,
 } from "lucide-react";
 import { useClinic } from "@/context/ClinicContext";
+import { ArogyaLogo } from "@/components/ArogyaLogo";
 import { StatusPill } from "@/components/StatusPill";
-import { DoctorWorkspace } from "@/components/DoctorWorkspace";
 import { OwnerAnalytics } from "@/components/OwnerAnalytics";
+import { DoctorWorkspace } from "@/components/DoctorWorkspace";
 import { calcAppointmentTotal, formatINR } from "@/lib/format";
 import { StaffMember } from "@/types/clinic";
+
+const SIDEBAR_ITEMS = [
+  { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "reports", label: "Financial Reports", icon: BarChart3 },
+  { id: "staff", label: "Staff & Doctors", icon: Users },
+  { id: "billing", label: "Billing", icon: CreditCard },
+  { id: "inventory", label: "Inventory", icon: Package },
+  { id: "audit", label: "Audit Logs", icon: ShieldCheck },
+];
 
 export default function OwnerPanelPage() {
   const {
@@ -25,370 +37,338 @@ export default function OwnerPanelPage() {
     switchOwnerView,
     createStaffMember,
     toggleStaffActive,
-    updateStaffAttendance,
     markStaffPaid,
     updateMedicineStock,
-    addMedicine,
-    updateSettings,
   } = useClinic();
+  const router = useRouter();
+
+  const [activeNav, setActiveNav] = useState("overview");
+  const [range, setRange] = useState<"today" | "week" | "month">("month");
+  const [showAddStaff, setShowAddStaff] = useState(false);
+  const [staffName, setStaffName] = useState("");
+  const [staffRole, setStaffRole] =
+    useState<StaffMember["role"]>("receptionist");
+  const [staffSalary, setStaffSalary] = useState("30000");
 
   const isOwnerDoctor = state.currentUser?.role === "owner_doctor";
   const activeView = isOwnerDoctor
     ? state.currentUser?.activeView ?? "owner"
     : "owner";
 
-  // Staff create state
-  const [staffName, setStaffName] = useState("");
-  const [staffRole, setStaffRole] =
-    useState<StaffMember["role"]>("receptionist");
-  const [staffSalary, setStaffSalary] = useState("25000");
-
-  // Medicine add state
-  const [medName, setMedName] = useState("");
-  const [medCategory, setMedCategory] = useState("General");
-  const [medPrice, setMedPrice] = useState("50");
-  const [medStock, setMedStock] = useState("20");
-
-  // Live settings edit state
-  const [bannerText, setBannerText] = useState(
-    state.settings.offersBannerText
-  );
-  const [memberPrice, setMemberPrice] = useState(
-    String(state.settings.paidMembershipPrice)
-  );
-  const [upiId, setUpiId] = useState(state.settings.upiId);
-
-  useEffect(() => {
-    setBannerText(state.settings.offersBannerText);
-    setMemberPrice(String(state.settings.paidMembershipPrice));
-    setUpiId(state.settings.upiId);
-  }, [
-    state.settings.offersBannerText,
-    state.settings.paidMembershipPrice,
-    state.settings.upiId,
-  ]);
-
-  const [selectedPatientId, setSelectedPatientId] = useState(
-    state.patients[0]?.id ?? ""
-  );
-  const inspectedPatient = state.patients.find(
-    (p) => p.id === selectedPatientId
-  );
-
-  const totalRevenue = state.appointments.reduce((sum, apt) => {
-    if (apt.paymentStatus !== "paid") return sum;
-    const pat = state.patients.find((p) => p.id === apt.patientId);
+  const todayRevenue = state.appointments.reduce((sum, a) => {
+    if (a.paymentStatus !== "paid") return sum;
+    const pat = state.patients.find((p) => p.id === a.patientId);
     return (
       sum +
       calcAppointmentTotal(
-        apt.consultationFee,
-        apt.charges,
-        apt.medicines,
+        a.consultationFee,
+        a.charges,
+        a.medicines,
         pat?.plan === "paid"
       ).grandTotal
     );
   }, 0);
 
   const lowStockCount = state.medicines.filter(
-    (m) => m.stock <= m.lowStockThreshold
+    (m) => m.stock > 0 && m.stock <= m.lowStockThreshold
   ).length;
+  const outOfStockCount = state.medicines.filter((m) => m.stock === 0).length;
 
   return (
-    <div className="space-y-6">
-      {/* Top Bar with Owner + Doctor Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200">
-            <Crown className="h-5 w-5" />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">
-              Owner Control Center
-            </h1>
-            <p className="text-xs text-slate-500">
-              Live clinic analytics, staff IDs, attendance, salaries, offers &
-              retail medicine stock.
-            </p>
-          </div>
+    <div className="flex min-h-screen bg-[#F8FAFC]">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-[#E2E8F0] bg-white lg:flex">
+        <div className="flex h-16 items-center border-b border-[#E2E8F0] px-5">
+          <ArogyaLogo subtitle="Command Center" />
         </div>
-
-        {/* Always show Owner + Doctor view switcher clearly in demo */}
-        {isOwnerDoctor ? (
-          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
-            <button
-              onClick={() => switchOwnerView("owner")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                activeView === "owner"
-                  ? "bg-white text-amber-700 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Crown className="h-3.5 w-3.5" />
-              Owner View
-            </button>
-            <button
-              onClick={() => switchOwnerView("doctor")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                activeView === "doctor"
-                  ? "bg-white text-teal-700 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Stethoscope className="h-3.5 w-3.5" />
-              Doctor View
-            </button>
-          </div>
-        ) : (
+        <nav className="flex-1 space-y-1 p-3">
+          {SIDEBAR_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeNav === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveNav(item.id)}
+                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+                  active
+                    ? "bg-[#EFF6FF] font-semibold text-[#2563EB]"
+                    : "text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="space-y-1 border-t border-[#E2E8F0] p-3">
           <button
             onClick={() => {
-              loginAsRole("owner_doctor");
-              switchOwnerView("doctor");
+              if (!isOwnerDoctor) loginAsRole("owner_doctor");
+              switchOwnerView(activeView === "owner" ? "doctor" : "owner");
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-100"
+            className="flex w-full items-center gap-2 rounded-lg bg-[#F0FDFA] px-3 py-2 text-xs font-semibold text-[#0F766E] hover:bg-[#CCFBF1]"
           >
-            <Stethoscope className="h-3.5 w-3.5" />
-            Switch to Owner + Doctor View
+            <Stethoscope className="h-4 w-4" />
+            {activeView === "owner" ? "Switch to Doctor View" : "Back to Owner View"}
           </button>
-        )}
-      </div>
+          <button
+            onClick={() => router.push("/staff-login")}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#64748B] hover:bg-[#F1F5F9]"
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+            Switch Role
+          </button>
+        </div>
+      </aside>
 
-      {activeView === "doctor" && isOwnerDoctor ? (
-        <DoctorWorkspace doctorIdOverride="doc-1" />
-      ) : (
-        <>
-          {/* Live Overview & Staff Control */}
-          <section id="tour-owner-overview" className="space-y-5">
-            {/* KPI Cards */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Today&apos;s Appointments</span>
-                  <Users className="h-4 w-4 text-teal-600" />
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 sm:px-6">
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-bold text-[#0F172A] sm:text-base">
+              {state.settings.clinicName}
+            </h1>
+            <p className="text-[11px] text-[#64748B]">
+              Executive Business Intelligence
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="hidden rounded-lg bg-[#F1F5F9] p-1 text-xs font-semibold sm:flex">
+              {(
+                [
+                  { id: "today", label: "Today" },
+                  { id: "week", label: "This Week" },
+                  { id: "month", label: "This Month" },
+                ] as const
+              ).map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => setRange(r.id)}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    range === r.id
+                      ? "bg-white text-[#0F172A] shadow-sm"
+                      : "text-[#64748B]"
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+            <div className="hidden items-center gap-2 text-xs md:flex">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] font-bold text-[#1E40AF]">
+                VD
+              </span>
+              <div className="leading-tight">
+                <div className="font-semibold text-[#0F172A]">
+                  Vikram Deshmukh
                 </div>
-                <div className="mt-2 text-2xl font-bold text-slate-900">
-                  {state.appointments.length}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Verified Paid Revenue</span>
-                  <IndianRupee className="h-4 w-4 text-emerald-600" />
-                </div>
-                <div className="mt-2 text-2xl font-bold text-emerald-700">
-                  {formatINR(totalRevenue)}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Active Staff Members</span>
-                  <Crown className="h-4 w-4 text-amber-600" />
-                </div>
-                <div className="mt-2 text-2xl font-bold text-slate-900">
-                  {state.staff.filter((s) => s.active).length} /{" "}
-                  {state.staff.length}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>Low Stock Medicines</span>
-                  <AlertTriangle className="h-4 w-4 text-rose-600" />
-                </div>
-                <div className="mt-2 text-2xl font-bold text-rose-600">
-                  {lowStockCount}
-                </div>
+                <div className="text-[10px] text-[#64748B]">Clinic Owner</div>
               </div>
             </div>
+          </div>
+        </header>
 
-            {/* Visual 7-Day Revenue & Booking Mix Analytics */}
+        {activeView === "doctor" ? (
+          <DoctorWorkspace doctorIdOverride="doc-1" embedded />
+        ) : (
+          <main className="space-y-6 p-4 sm:p-6">
+            {/* 6 Executive KPIs */}
+            <section
+              id="tour-owner-overview"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+            >
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                <div className="text-[11px] font-medium text-[#64748B]">
+                  Total Patients
+                </div>
+                <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A]">
+                  3,840
+                </div>
+                <div className="mt-1 text-[11px] font-medium text-[#16A34A]">
+                  +12.4% MoM
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                <div className="text-[11px] font-medium text-[#64748B]">
+                  Today&apos;s Appointments
+                </div>
+                <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A]">
+                  {39 + state.appointments.length}
+                </div>
+                <div className="mt-1 text-[11px] text-[#64748B]">
+                  7 waiting now
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                <div className="text-[11px] font-medium text-[#64748B]">
+                  Monthly Revenue
+                </div>
+                <div className="tabular-nums mt-1 text-xl font-bold text-[#2563EB]">
+                  {formatINR(1482500 + todayRevenue)}
+                </div>
+                <div className="mt-1 text-[11px] font-medium text-[#16A34A]">
+                  +9.1% vs Nov
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                <div className="text-[11px] font-medium text-[#64748B]">
+                  Pending Payments
+                </div>
+                <div className="tabular-nums mt-1 text-xl font-bold text-[#EA580C]">
+                  ₹42,300
+                </div>
+                <div className="mt-1 text-[11px] text-[#64748B]">
+                  18 invoices
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                <div className="text-[11px] font-medium text-[#64748B]">
+                  Active Doctors
+                </div>
+                <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A]">
+                  12
+                </div>
+                <div className="mt-1 text-[11px] font-medium text-[#0F766E]">
+                  5 departments
+                </div>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                <div className="text-[11px] font-medium text-[#64748B]">
+                  Completion Rate
+                </div>
+                <div className="tabular-nums mt-1 text-xl font-bold text-[#16A34A]">
+                  94.2%
+                </div>
+                <div className="mt-1 text-[11px] text-[#64748B]">
+                  Avg wait 12m
+                </div>
+              </div>
+            </section>
+
+            {/* Revenue Trend & Department Distribution */}
             <OwnerAnalytics
               appointments={state.appointments}
-              todayRevenue={totalRevenue}
+              todayRevenue={todayRevenue}
             />
 
-            <div className="grid gap-5 lg:grid-cols-12">
-              {/* Patient Live & Past History Inspector */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-                <h2 className="text-base font-bold text-slate-900">
-                  All Patients — Live & Past History
+            {/* Staff & Doctor Management */}
+            <section
+              id="tour-owner-ops"
+              className="rounded-xl border border-[#E2E8F0] bg-white p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                  Staff &amp; Doctor Management
                 </h2>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {state.patients.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => setSelectedPatientId(p.id)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                        selectedPatientId === p.id
-                          ? "border-teal-600 bg-teal-50 text-teal-800"
-                          : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                      }`}
-                    >
-                      {p.name} ({p.plan})
-                    </button>
-                  ))}
-                </div>
-                {inspectedPatient && (
-                  <div className="mt-4 space-y-2 text-xs">
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <strong>{inspectedPatient.name}</strong> ·{" "}
-                      {inspectedPatient.phone} · {inspectedPatient.age} yrs ·{" "}
-                      {inspectedPatient.history.length} past visits
-                    </div>
-                    {inspectedPatient.history.map((h) => (
-                      <div
-                        key={h.id}
-                        className="rounded-xl border border-slate-200 p-3"
-                      >
-                        <div className="flex justify-between font-semibold text-slate-900">
-                          <span>
-                            {h.date} — {h.doctorName}
-                          </span>
-                          <span className="text-teal-700">
-                            {formatINR(h.totalAmount)}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-slate-600">
-                          {h.complaint} → {h.diagnosis}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <button
+                  onClick={() => setShowAddStaff(!showAddStaff)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Staff
+                </button>
               </div>
 
-              {/* Create Staff ID */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!staffName.trim()) return;
-                  createStaffMember({
-                    name: staffName,
-                    role: staffRole,
-                    monthlySalary: Number(staffSalary) || 0,
-                  });
-                  setStaffName("");
-                }}
-                className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5"
-              >
-                <h2 className="text-base font-bold text-slate-900">
-                  Create New Staff ID
-                </h2>
-                <input
-                  value={staffName}
-                  onChange={(e) => setStaffName(e.target.value)}
-                  required
-                  placeholder="Staff Full Name"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
-                />
-                <div className="grid grid-cols-2 gap-2">
+              {showAddStaff && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!staffName.trim()) return;
+                    createStaffMember({
+                      name: staffName,
+                      role: staffRole,
+                      monthlySalary: Number(staffSalary) || 0,
+                    });
+                    setStaffName("");
+                    setShowAddStaff(false);
+                  }}
+                  className="mt-4 grid gap-2 rounded-xl bg-[#F8FAFC] p-3 sm:grid-cols-4"
+                >
+                  <input
+                    value={staffName}
+                    onChange={(e) => setStaffName(e.target.value)}
+                    placeholder="Full Name"
+                    required
+                    className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs"
+                  />
                   <select
                     value={staffRole}
                     onChange={(e) =>
                       setStaffRole(e.target.value as StaffMember["role"])
                     }
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs"
                   >
                     <option value="receptionist">Receptionist</option>
                     <option value="doctor">Doctor</option>
                     <option value="owner_doctor">Owner + Doctor</option>
-                    <option value="owner">Owner Only</option>
                   </select>
                   <input
                     type="number"
                     value={staffSalary}
                     onChange={(e) => setStaffSalary(e.target.value)}
                     placeholder="Monthly Salary ₹"
-                    className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                    className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs tabular-nums"
                   />
-                </div>
-                <button
-                  type="submit"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-teal-700"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Issue Staff ID
-                </button>
-              </form>
-            </div>
-          </section>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#0F766E] py-1.5 text-xs font-semibold text-white hover:bg-[#115E59]"
+                  >
+                    Issue Staff ID
+                  </button>
+                </form>
+              )}
 
-          {/* Attendance, Salaries, Medicine Stock & Offers Config */}
-          <section id="tour-owner-ops" className="space-y-5">
-            {/* Staff Attendance & Salary Table */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-base font-bold text-slate-900">
-                Staff Control, Attendance & Monthly Salaries
-              </h2>
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[600px] text-left text-xs">
+                <table className="w-full min-w-[640px] text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="py-2 pr-3">ID</th>
-                      <th className="py-2 pr-3">Name & Role</th>
-                      <th className="py-2 pr-3">Access</th>
-                      <th className="py-2 pr-3">Attendance Today</th>
-                      <th className="py-2 pr-3">Salary</th>
-                      <th className="py-2 text-right">Payment</th>
+                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]">
+                      <th className="px-3 py-2.5 font-medium">Name</th>
+                      <th className="px-3 py-2.5 font-medium">Staff ID</th>
+                      <th className="px-3 py-2.5 font-medium">Role</th>
+                      <th className="px-3 py-2.5 font-medium">Availability</th>
+                      <th className="px-3 py-2.5 font-medium">Status</th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#F1F5F9]">
                     {state.staff.map((s) => (
                       <tr key={s.id}>
-                        <td className="py-3 pr-3 font-mono font-semibold text-slate-700">
+                        <td className="px-3 py-3 font-semibold text-[#0F172A]">
+                          {s.name}
+                        </td>
+                        <td className="px-3 py-3 font-mono text-[#64748B]">
                           {s.staffCode}
                         </td>
-                        <td className="py-3 pr-3">
-                          <div className="font-semibold text-slate-900">
-                            {s.name}
-                          </div>
-                          <div className="text-[10px] uppercase text-slate-400">
-                            {s.role.replace("_", " + ")}
-                          </div>
+                        <td className="px-3 py-3 capitalize text-[#0F172A]">
+                          {s.role.replace("_", " + ")}
                         </td>
-                        <td className="py-3 pr-3">
+                        <td className="px-3 py-3">
+                          <StatusPill status={s.attendanceToday} />
+                        </td>
+                        <td className="px-3 py-3">
                           <button
                             onClick={() => toggleStaffActive(s.id)}
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                              s.active
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-slate-200 text-slate-600"
+                            className={`font-semibold ${
+                              s.active ? "text-[#16A34A]" : "text-[#64748B]"
                             }`}
                           >
                             {s.active ? "Active" : "Inactive"}
                           </button>
                         </td>
-                        <td className="py-3 pr-3">
-                          <select
-                            value={s.attendanceToday}
-                            onChange={(e) =>
-                              updateStaffAttendance(
-                                s.id,
-                                e.target.value as StaffMember["attendanceToday"]
-                              )
-                            }
-                            className="rounded-lg border border-slate-200 px-2 py-1 text-[11px]"
-                          >
-                            <option value="present">Present</option>
-                            <option value="on_leave">On Leave</option>
-                            <option value="absent">Absent</option>
-                          </select>
-                        </td>
-                        <td className="py-3 pr-3 font-semibold text-slate-800">
-                          {s.monthlySalary > 0
-                            ? formatINR(s.monthlySalary)
-                            : "Owner"}
-                        </td>
-                        <td className="py-3 text-right">
-                          {s.monthlySalary === 0 ? (
-                            <span className="text-slate-400">—</span>
-                          ) : s.paidThisMonth ? (
-                            <StatusPill status="paid" />
-                          ) : (
+                        <td className="px-3 py-3 text-right">
+                          {s.monthlySalary > 0 && !s.paidThisMonth ? (
                             <button
                               onClick={() => markStaffPaid(s.id)}
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                              className="font-semibold text-[#2563EB] hover:underline"
                             >
-                              Mark Paid
+                              Pay Salary
                             </button>
+                          ) : (
+                            <span className="text-[#64748B]">Up to date</span>
                           )}
                         </td>
                       </tr>
@@ -396,168 +376,157 @@ export default function OwnerPanelPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
 
-            <div className="grid gap-5 lg:grid-cols-12">
-              {/* Medicine Inventory */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                  <Pill className="h-4 w-4 text-teal-600" />
-                  Retail Medicine Stock Management
-                </h2>
-                <div className="mt-3 space-y-2">
-                  {state.medicines.map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs"
-                    >
-                      <div>
-                        <span className="font-bold text-slate-900">
-                          {m.name}
-                        </span>
-                        <span className="ml-2 text-slate-500">
-                          {m.category} · {formatINR(m.price)}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`font-semibold ${
-                            m.stock <= m.lowStockThreshold
-                              ? "text-rose-600"
-                              : "text-emerald-700"
-                          }`}
-                        >
-                          Stock: {m.stock}
-                        </span>
-                        <button
-                          onClick={() => updateMedicineStock(m.id, -1)}
-                          className="rounded-md border border-slate-300 bg-white px-2 py-0.5 hover:bg-slate-100"
-                        >
-                          -1
-                        </button>
-                        <button
-                          onClick={() => updateMedicineStock(m.id, 10)}
-                          className="rounded-md bg-teal-600 px-2 py-0.5 font-semibold text-white hover:bg-teal-700"
-                        >
-                          +10
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+            {/* Bottom Split: Recent Transactions + Security & Audit Logs */}
+            <section className="grid gap-6 lg:grid-cols-12">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                    Recent Transactions
+                  </h2>
+                  <span className="text-xs text-[#64748B]">
+                    UPI · Card · Cash
+                  </span>
                 </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!medName.trim()) return;
-                    addMedicine({
-                      name: medName,
-                      category: medCategory,
-                      unit: "Strip of 10",
-                      price: Number(medPrice) || 50,
-                      stock: Number(medStock) || 20,
-                      lowStockThreshold: 10,
-                    });
-                    setMedName("");
-                  }}
-                  className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-5"
-                >
-                  <input
-                    value={medName}
-                    onChange={(e) => setMedName(e.target.value)}
-                    placeholder="Medicine Name"
-                    className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
-                  />
-                  <input
-                    value={medCategory}
-                    onChange={(e) => setMedCategory(e.target.value)}
-                    placeholder="Category"
-                    className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    value={medPrice}
-                    onChange={(e) => setMedPrice(e.target.value)}
-                    placeholder="Price ₹"
-                    className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={medStock}
-                    onChange={(e) => setMedStock(e.target.value)}
-                    placeholder="Initial Stock"
-                    className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
-                  />
-                  <button
-                    type="submit"
-                    className="col-span-2 rounded-lg bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 sm:col-span-1"
-                  >
-                    + Add Stock
-                  </button>
-                </form>
-              </div>
-
-              {/* Offers Banner / Membership / UPI Settings */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
-                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                  <Megaphone className="h-4 w-4 text-teal-600" />
-                  Live Offers, Membership & UPI Config
-                </h2>
-                <div className="mt-3 space-y-3 text-xs">
-                  <div>
-                    <label className="font-semibold text-slate-700">
-                      Home Page Offers Banner (live)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={bannerText}
-                      onChange={(e) => setBannerText(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="font-semibold text-slate-700">
-                        Paid Plan Price (₹)
-                      </label>
-                      <input
-                        type="number"
-                        value={memberPrice}
-                        onChange={(e) => setMemberPrice(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-semibold text-slate-700">
-                        Clinic UPI ID
-                      </label>
-                      <input
-                        value={upiId}
-                        onChange={(e) => setUpiId(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-                      />
-                    </div>
-                  </div>
-                  <button
-                    onClick={() =>
-                      updateSettings({
-                        offersBannerText: bannerText,
-                        paidMembershipPrice: Number(memberPrice) || 499,
-                        upiId,
-                      })
-                    }
-                    className="w-full rounded-xl bg-teal-600 py-2.5 text-xs font-semibold text-white hover:bg-teal-700"
-                  >
-                    Save & Reflect Live on Site
-                  </button>
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[400px] text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                        <th className="py-2 pr-3 font-medium">Invoice ID</th>
+                        <th className="py-2 pr-3 font-medium">Amount</th>
+                        <th className="py-2 pr-3 font-medium">Method</th>
+                        <th className="py-2 text-right font-medium">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F1F5F9]">
+                      {state.appointments.map((apt) => {
+                        const pat = state.patients.find(
+                          (p) => p.id === apt.patientId
+                        );
+                        const amt = calcAppointmentTotal(
+                          apt.consultationFee,
+                          apt.charges,
+                          apt.medicines,
+                          pat?.plan === "paid"
+                        ).grandTotal;
+                        return (
+                          <tr key={apt.id}>
+                            <td className="py-2.5 pr-3 font-mono font-semibold text-[#0F172A]">
+                              {apt.appointmentNumber}
+                            </td>
+                            <td className="tabular-nums py-2.5 pr-3 font-bold text-[#0F172A]">
+                              {formatINR(amt)}
+                            </td>
+                            <td className="py-2.5 pr-3 uppercase text-[#64748B]">
+                              {apt.paymentMethod}
+                            </td>
+                            <td className="py-2.5 text-right">
+                              <StatusPill status={apt.paymentStatus} />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            </div>
-          </section>
-        </>
-      )}
+
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                    Security &amp; Audit Logs
+                  </h2>
+                  <span className="text-xs text-[#64748B]">
+                    Immutable trail
+                  </span>
+                </div>
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[400px] text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                        <th className="py-2 pr-3 font-medium">User</th>
+                        <th className="py-2 pr-3 font-medium">Action</th>
+                        <th className="py-2 pr-3 font-medium">Module</th>
+                        <th className="py-2 text-right font-medium">Result</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F1F5F9]">
+                      <tr>
+                        <td className="py-2.5 pr-3 font-semibold text-[#0F172A]">
+                          Dr. Ananya Sharma
+                        </td>
+                        <td className="py-2.5 pr-3 text-[#64748B]">
+                          Updated Rx
+                        </td>
+                        <td className="py-2.5 pr-3 text-[#64748B]">
+                          Consultation
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <span className="rounded-full bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-semibold text-[#15803D]">
+                            Allowed
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 pr-3 font-semibold text-[#0F172A]">
+                          Kavita Rao
+                        </td>
+                        <td className="py-2.5 pr-3 text-[#64748B]">
+                          Viewed Invoice
+                        </td>
+                        <td className="py-2.5 pr-3 text-[#64748B]">Billing</td>
+                        <td className="py-2.5 text-right">
+                          <span className="rounded-full bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-semibold text-[#15803D]">
+                            Allowed
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            {/* Pharmacy Inventory Summary Bar */}
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white p-5">
+              <div className="flex flex-wrap gap-8 text-xs">
+                <div>
+                  <div className="text-[#64748B]">Total Inventory Items</div>
+                  <div className="tabular-nums mt-0.5 text-lg font-bold text-[#0F172A]">
+                    248
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[#64748B]">Low Stock</div>
+                  <div className="tabular-nums mt-0.5 text-lg font-bold text-[#EA580C]">
+                    {lowStockCount}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[#64748B]">Out of Stock</div>
+                  <div className="tabular-nums mt-0.5 text-lg font-bold text-[#DC2626]">
+                    {outOfStockCount}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[#64748B]">Expiring Soon</div>
+                  <div className="tabular-nums mt-0.5 text-lg font-bold text-[#0F172A]">
+                    4
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => updateMedicineStock("med-5", 25)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Restock Amoxicillin (+25)
+              </button>
+            </section>
+          </main>
+        )}
+      </div>
     </div>
   );
 }

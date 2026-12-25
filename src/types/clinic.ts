@@ -67,6 +67,8 @@ export interface Doctor {
   consultationFee: number;
   room: string;
   avatarInitials: string;
+  image?: string;
+  availabilityBadge?: string;
   isOwnerDoctor?: boolean;
   // Note: personal phone & email intentionally omitted per Doctor Privacy rule
 }

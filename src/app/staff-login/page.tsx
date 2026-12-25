@@ -4,198 +4,216 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
-  Crown,
+  Eye,
+  EyeOff,
   Lock,
+  LogIn,
+  ShieldCheck,
   Stethoscope,
   UserCog,
 } from "lucide-react";
 import { useClinic } from "@/context/ClinicContext";
+import { ArogyaLogo } from "@/components/ArogyaLogo";
 import { Role } from "@/types/clinic";
 
-const STAFF_OPTIONS: {
-  role: Exclude<Role, "patient">;
-  title: string;
-  code: string;
-  name: string;
-  desc: string;
-  dest: string;
-  icon: React.ReactNode;
-}[] = [
+type StaffTab = "receptionist" | "doctor" | "owner";
+
+const STAFF_META: Record<
+  StaffTab,
   {
-    role: "receptionist",
-    title: "Receptionist",
-    code: "REC-01",
-    name: "Kavya Rao",
-    desc: "Walk-in form, online verification, Member Referral ₹0 & UPI/Cash confirmation.",
+    label: string;
+    placeholder: string;
+    code: string;
+    dest: string;
+    role: Role;
+  }
+> = {
+  receptionist: {
+    label: "Receptionist",
+    placeholder: "e.g. STF-REC-04",
+    code: "STF-REC-04",
     dest: "/receptionist",
-    icon: <UserCog className="h-5 w-5 text-sky-600" />,
+    role: "receptionist",
   },
-  {
-    role: "doctor",
-    title: "Doctor",
-    code: "DOC-02",
-    name: "Dr. Rohan Kulkarni",
-    desc: "Live queue, carried-over session history, Assume Time & retail medicine selection.",
+  doctor: {
+    label: "Doctor",
+    placeholder: "e.g. STF-DOC-12",
+    code: "STF-DOC-12",
     dest: "/doctor",
-    icon: <Stethoscope className="h-5 w-5 text-teal-600" />,
+    role: "doctor",
   },
-  {
-    role: "owner",
-    title: "Owner Only",
-    code: "OWN-01",
-    name: "Siddharth Mehta",
-    desc: "Live clinic overview, staff ID control, attendance, salaries & medicine inventory.",
+  owner: {
+    label: "Owner",
+    placeholder: "e.g. STF-OWN-01",
+    code: "STF-OWN-01",
     dest: "/owner",
-    icon: <Crown className="h-5 w-5 text-amber-600" />,
-  },
-  {
     role: "owner_doctor",
-    title: "Owner + Doctor",
-    code: "DOC-01",
-    name: "Dr. Ananya Mehta",
-    desc: "Full Owner access plus instant switcher to Doctor consultation panel.",
-    dest: "/owner",
-    icon: <Crown className="h-5 w-5 text-indigo-600" />,
   },
-];
+};
 
 export default function StaffLoginPage() {
   const { loginAsRole } = useClinic();
   const router = useRouter();
-  const [selectedRole, setSelectedRole] =
-    useState<Exclude<Role, "patient">>("receptionist");
-  const [staffId, setStaffId] = useState("REC-01");
-  const [pin, setPin] = useState("2026");
+  const [roleTab, setRoleTab] = useState<StaffTab>("receptionist");
+  const [staffId, setStaffId] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+
+  const meta = STAFF_META[roleTab];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const opt = STAFF_OPTIONS.find((s) => s.role === selectedRole)!;
-    loginAsRole(selectedRole);
-    router.push(opt.dest);
+    loginAsRole(meta.role);
+    router.push(meta.dest);
   };
 
   return (
-    <div id="tour-login-arch" className="mx-auto max-w-4xl space-y-6 py-4">
-      <div className="text-center">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
-          <Lock className="h-5 w-5" />
-        </span>
-        <h1 className="mt-3 text-2xl font-bold text-slate-900">
-          Owner-Controlled Staff Login
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Separate from Patient self-signup. Staff IDs are issued & toggled by
-          the Clinic Owner only.
-        </p>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Demo Quick Login Role Cards */}
-        <div className="space-y-3 lg:col-span-7">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Instant Demo Quick Login (4 Staff Roles)
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {STAFF_OPTIONS.map((opt) => (
-              <button
-                key={opt.role}
-                onClick={() => {
-                  setSelectedRole(opt.role);
-                  setStaffId(opt.code);
-                  loginAsRole(opt.role);
-                  router.push(opt.dest);
-                }}
-                className={`flex flex-col rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-teal-500 hover:shadow-md ${
-                  selectedRole === opt.role
-                    ? "border-teal-500 ring-1 ring-teal-500"
-                    : "border-slate-200"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="rounded-xl bg-slate-50 p-2">{opt.icon}</span>
-                  <span className="font-mono text-[11px] font-semibold text-slate-500">
-                    {opt.code}
-                  </span>
-                </div>
-                <h3 className="mt-3 text-sm font-bold text-slate-900">
-                  {opt.title}
-                </h3>
-                <p className="text-xs font-medium text-teal-700">{opt.name}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-                  {opt.desc}
-                </p>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Manual Login Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5"
-        >
-          <h2 className="text-sm font-bold text-slate-900">
-            Sign in with Staff ID
-          </h2>
-          <div>
-            <label className="text-xs font-semibold text-slate-700">Role</label>
-            <select
-              value={selectedRole}
-              onChange={(e) => {
-                const r = e.target.value as Exclude<Role, "patient">;
-                setSelectedRole(r);
-                const found = STAFF_OPTIONS.find((s) => s.role === r);
-                if (found) setStaffId(found.code);
-              }}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
-            >
-              {STAFF_OPTIONS.map((o) => (
-                <option key={o.role} value={o.role}>
-                  {o.title}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Staff ID
-            </label>
-            <input
-              value={staffId}
-              onChange={(e) => setStaffId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm focus:border-teal-500 focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              PIN / Password (Demo)
-            </label>
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-teal-700"
+    <div
+      id="tour-login-arch"
+      className="min-h-screen bg-[#F8FAFC]"
+    >
+      <header className="border-b border-[#E2E8F0] bg-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <ArogyaLogo
+            variant="teal"
+            subtitle="Clinical & Operations Portal"
+          />
+          <Link
+            href="/"
+            className="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
           >
-            Enter Staff Portal
-            <ArrowRight className="h-4 w-4" />
-          </button>
-          <p className="text-center text-xs text-slate-500">
-            Looking for patient booking?{" "}
-            <Link
-              href="/login"
-              className="font-semibold text-teal-700 hover:underline"
-            >
-              Patient Login
-            </Link>
+            Back to Clinic Home
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-md flex-col items-center px-4 py-12 sm:py-20">
+        <div className="w-full rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-7">
+          <div className="flex items-center gap-2 rounded-lg border border-[#99F6E4] bg-[#F0FDFA] px-3 py-2 text-xs font-medium text-[#115E59]">
+            <Lock className="h-3.5 w-3.5 shrink-0" />
+            Authorized clinic personnel only.
+          </div>
+
+          <h1 className="mt-5 text-[24px] font-bold text-[#0F172A]">
+            Staff Sign In
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+            Select your role and authenticate with your clinic credentials.
           </p>
-        </form>
-      </div>
+
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-[#0F172A]">
+                Access Role
+              </label>
+              <div className="mt-1.5 grid grid-cols-3 gap-2">
+                {(
+                  [
+                    {
+                      id: "receptionist",
+                      label: "Receptionist",
+                      icon: <UserCog className="h-3.5 w-3.5" />,
+                    },
+                    {
+                      id: "doctor",
+                      label: "Doctor",
+                      icon: <Stethoscope className="h-3.5 w-3.5" />,
+                    },
+                    {
+                      id: "owner",
+                      label: "Owner",
+                      icon: <ShieldCheck className="h-3.5 w-3.5" />,
+                    },
+                  ] as const
+                ).map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      setRoleTab(r.id);
+                      setStaffId(STAFF_META[r.id].code);
+                    }}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition ${
+                      roleTab === r.id
+                        ? "border-[#2563EB] bg-[#EFF6FF] text-[#1E40AF]"
+                        : "border-[#E2E8F0] bg-white text-[#64748B] hover:bg-[#F8FAFC]"
+                    }`}
+                  >
+                    {r.icon}
+                    <span>{r.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-[#0F172A]">
+                Staff ID or Registered Mobile
+              </label>
+              <input
+                value={staffId}
+                onChange={(e) => setStaffId(e.target.value)}
+                placeholder={meta.placeholder}
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-xs">
+                <label className="font-semibold text-[#0F172A]">Password</label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    alert("Demo Mode: Click Login with any password.")
+                  }
+                  className="font-semibold text-[#2563EB] hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <div className="relative mt-1">
+                <input
+                  type={showPw ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 pr-10 text-sm focus:border-[#2563EB] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  aria-label="Toggle password visibility"
+                  className="absolute right-3 top-3 text-[#64748B] hover:text-[#0F172A]"
+                >
+                  {showPw ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] py-2.5 text-sm font-semibold text-white hover:bg-[#1E40AF]"
+            >
+              <LogIn className="h-4 w-4" />
+              Login as {meta.label}
+            </button>
+
+            <div className="flex items-center justify-between border-t border-[#F1F5F9] pt-4 text-[11px] text-[#64748B]">
+              <span>Session encrypted (TLS 1.3)</span>
+              <Link
+                href="/login"
+                className="font-semibold text-[#2563EB] hover:underline"
+              >
+                Patient Login →
+              </Link>
+            </div>
+          </form>
+        </div>
+      </main>
     </div>
   );
 }

@@ -1,31 +1,30 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
-  CalendarPlus,
-  Clock,
-  Crown,
-  History,
-  IndianRupee,
-  Printer,
-  Star,
-  Ticket,
+  Bell,
+  FileDown,
+  FileText,
+  Siren,
   Wallet,
 } from "lucide-react";
 import { useClinic } from "@/context/ClinicContext";
+import { ArogyaLogo } from "@/components/ArogyaLogo";
 import { StatusPill } from "@/components/StatusPill";
 import { DemoUpiQr } from "@/components/DemoUpiQr";
 import { InvoiceModal } from "@/components/InvoiceModal";
 import { calcAppointmentTotal, formatINR } from "@/lib/format";
 import { TODAY } from "@/data/mockData";
 
+const TIME_SLOTS = ["09:30", "10:30", "11:15", "14:00", "15:30", "16:45"];
+
 export default function PatientPanelPage() {
   const {
     state,
     bookAppointment,
     submitPatientPayment,
-    upgradePatientPlan,
-    addReview,
+    setAppointmentStatus,
   } = useClinic();
 
   const patientId =
@@ -44,42 +43,39 @@ export default function PatientPanelPage() {
     [state.appointments, patient.id]
   );
 
-  const [selectedAptId, setSelectedAptId] = useState<string>("");
-
-  const activeApt =
-    myAppointments.find((a) => a.id === selectedAptId) ??
-    myAppointments.find((a) => a.status !== "cancelled") ??
-    myAppointments[0];
-
-  // Booking form state
-  const [doctorId, setDoctorId] = useState(state.doctors[0]?.id ?? "doc-1");
-  const [date, setDate] = useState(TODAY);
-  const [slot, setSlot] = useState("12:30 PM");
-  const [reason, setReason] = useState("");
-
-  // Payment state
-  const [paymentChoice, setPaymentChoice] = useState<"upi" | "cash">("upi");
+  const [emptyState, setEmptyState] = useState(false);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [payChoice, setPayChoice] = useState<"upi" | "cash">("upi");
   const [upiRef, setUpiRef] = useState("");
 
-  // Review state
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
-  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  // Booking sidebar state
+  const [dept, setDept] = useState("General Medicine");
+  const [doctorId, setDoctorId] = useState(state.doctors[0]?.id ?? "doc-1");
+  const [date, setDate] = useState(TODAY);
+  const [slot, setSlot] = useState("10:30");
 
-  const handleBook = (e: React.FormEvent) => {
-    e.preventDefault();
-    bookAppointment({
-      patientId: patient.id,
-      patientName: patient.name,
-      patientPhone: patient.phone,
-      doctorId,
-      date,
-      slot,
-      reason: reason || "Routine Consultation",
-      source: "online",
-    });
-    setReason("");
-  };
+  const activeApt =
+    myAppointments.find((a) => a.status !== "cancelled") ?? myAppointments[0];
+
+  const pendingAmount = useMemo(() => {
+    return myAppointments.reduce((sum, apt) => {
+      if (apt.paymentStatus === "paid") return sum;
+      return (
+        sum +
+        calcAppointmentTotal(
+          apt.consultationFee,
+          apt.charges,
+          apt.medicines,
+          patient.plan === "paid"
+        ).grandTotal
+      );
+    }, 0);
+  }, [myAppointments, patient.plan]);
+
+  const unpaidCount = myAppointments.filter(
+    (a) => a.paymentStatus !== "paid"
+  ).length;
 
   const bill = activeApt
     ? calcAppointmentTotal(
@@ -90,481 +86,505 @@ export default function PatientPanelPage() {
       )
     : null;
 
+  const handleBook = (e: React.FormEvent) => {
+    e.preventDefault();
+    bookAppointment({
+      patientId: patient.id,
+      patientName: patient.name,
+      patientPhone: patient.phone,
+      doctorId,
+      date,
+      slot,
+      reason: `${dept} Consultation`,
+      source: "online",
+    });
+    setEmptyState(false);
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
-              Welcome, {patient.name}
-            </h1>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                patient.plan === "paid"
-                  ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
-                  : "bg-slate-100 text-slate-600"
-              }`}
-            >
-              {patient.plan === "paid" && <Crown className="h-3 w-3" />}
-              {patient.plan === "paid" ? "Paid Member" : "Free Plan"}
+    <div className="min-h-screen bg-[#F8FAFC]">
+      {/* Stitch Patient Top Bar */}
+      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <ArogyaLogo subtitle="" />
+            <span className="hidden h-5 w-px bg-[#E2E8F0] sm:inline-block" />
+            <span className="hidden truncate text-sm text-[#64748B] sm:inline">
+              Welcome,{" "}
+              <strong className="font-semibold text-[#0F172A]">
+                {patient.name}
+              </strong>{" "}
+              <span className="font-mono text-xs">(PT-10482)</span>
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
-            {patient.phone} · {patient.age} yrs · {patient.gender} · Member
-            since {patient.memberSince}
-          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setEmptyState(!emptyState)}
+              className="hidden rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] md:inline-flex"
+            >
+              {emptyState ? "Show Data" : "Toggle Empty State"}
+            </button>
+            <Link
+              href="/emergency"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B91C1C] px-3 py-2 text-xs font-semibold text-white hover:bg-[#991B1B]"
+            >
+              <Siren className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Emergency</span>
+            </Link>
+            <button
+              aria-label="Notifications"
+              className="relative rounded-lg border border-[#E2E8F0] bg-white p-2 text-[#64748B] hover:bg-[#F8FAFC]"
+            >
+              <Bell className="h-4 w-4" />
+              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#DC2626] text-[10px] font-bold text-white">
+                {Math.max(unpaidCount, 1)}
+              </span>
+            </button>
+            <div className="hidden items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs sm:flex">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EFF6FF] font-bold text-[#1E40AF]">
+                {patient.name
+                  .split(" ")
+                  .map((n) => n[0])
+                  .join("")
+                  .slice(0, 2)}
+              </span>
+              <span className="font-semibold text-[#0F172A]">
+                {patient.name.split(" ")[0]} {patient.name.split(" ")[1]?.[0]}.
+              </span>
+            </div>
+          </div>
         </div>
+      </header>
 
-        {patient.plan === "free" ? (
-          <button
-            onClick={() => upgradePatientPlan(patient.id)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-amber-600 sm:w-auto"
-          >
-            <Crown className="h-4 w-4 shrink-0" />
-            Upgrade to 1-Month Paid ({formatINR(state.settings.paidMembershipPrice)})
-          </button>
-        ) : (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            Paid Member perk active: <strong>₹0</strong> friend referral &{" "}
-            <strong>10% off</strong> medicines
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+        {/* 4 Summary KPIs */}
+        <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+            <div className="text-xs font-medium text-[#64748B]">
+              Upcoming Appointment
+            </div>
+            <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A] sm:text-2xl">
+              {emptyState ? "None" : activeApt?.date ?? "26/12/2026"}
+            </div>
+            <div className="mt-1 text-xs font-medium text-[#0F766E]">
+              {emptyState
+                ? "Book a slot on right"
+                : `${activeApt?.slot ?? "10:30"} · ${activeApt?.doctorName ?? "Dr. Ananya Sharma"}`}
+            </div>
           </div>
-        )}
-      </div>
-
-      {/* Live Queue & Assume Time */}
-      <section
-        id="tour-patient-queue"
-        className="grid gap-5 lg:grid-cols-12"
-      >
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Ticket className="h-4 w-4 text-teal-600" />
-              Live Queue & Assume Time
-            </h2>
-            {activeApt && <StatusPill status={activeApt.status} />}
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+            <div className="text-xs font-medium text-[#64748B]">
+              Previous Visits
+            </div>
+            <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
+              {emptyState ? 0 : patient.history.length + 2}
+            </div>
+            <div className="mt-1 text-xs text-[#64748B]">
+              Last visit: {patient.history[0]?.date ?? "12/11/2026"}
+            </div>
           </div>
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+            <div className="text-xs font-medium text-[#64748B]">
+              Pending Payments
+            </div>
+            <div className="tabular-nums mt-1 text-2xl font-bold text-[#EA580C]">
+              {emptyState ? "₹0" : formatINR(pendingAmount)}
+            </div>
+            <div className="mt-1 text-xs text-[#64748B]">
+              {emptyState
+                ? "All settled"
+                : `${unpaidCount} unpaid invoice${unpaidCount === 1 ? "" : "s"}`}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+            <div className="text-xs font-medium text-[#64748B]">
+              Prescriptions
+            </div>
+            <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
+              {emptyState ? 0 : patient.history.length + 1}
+            </div>
+            <div className="mt-1 text-xs text-[#64748B]">
+              Available to download
+            </div>
+          </div>
+        </section>
 
-          {activeApt ? (
-            <div className="mt-4 space-y-4">
-              {myAppointments.length > 1 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {myAppointments.map((apt) => (
+        {/* Main 2-Column Layout */}
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Left Column */}
+          <div className="space-y-6 lg:col-span-8">
+            {/* Upcoming Appointment & Live Queue */}
+            <section
+              id="tour-patient-queue"
+              className="rounded-xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
+            >
+              {emptyState || !activeApt ? (
+                <div className="py-8 text-center">
+                  <h2 className="text-base font-semibold text-[#0F172A]">
+                    No Upcoming Appointments
+                  </h2>
+                  <p className="mt-1 text-xs text-[#64748B]">
+                    Choose a department, doctor, and 24-hr slot in the booking
+                    panel to generate your live token.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                        Upcoming Appointment
+                      </div>
+                      <h2 className="mt-1 text-xl font-bold text-[#0F172A]">
+                        {activeApt.doctorName}
+                      </h2>
+                      <p className="text-xs text-[#64748B]">
+                        {state.doctors.find((d) => d.id === activeApt.doctorId)
+                          ?.specialization ?? "General Medicine"}{" "}
+                        ·{" "}
+                        {state.doctors.find((d) => d.id === activeApt.doctorId)
+                          ?.room ?? "Consultation Room 2"}
+                      </p>
+                    </div>
+                    <StatusPill status={activeApt.status} />
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs sm:grid-cols-3">
+                    <div>
+                      <div className="text-[#64748B]">Date</div>
+                      <div className="tabular-nums mt-0.5 font-semibold text-[#0F172A]">
+                        {activeApt.date}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[#64748B]">Time / Assume Time</div>
+                      <div className="tabular-nums mt-0.5 font-semibold text-[#0F172A]">
+                        {activeApt.slot} ·{" "}
+                        <span className="text-[#0F766E]">
+                          {activeApt.assumeTimeMins === null
+                            ? "Est. TBD"
+                            : `~${activeApt.assumeTimeMins} min wait`}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[#64748B]">Queue Status</div>
+                      <span className="mt-0.5 inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 font-semibold text-[#B45309]">
+                        Token #A-{activeApt.queueNumber} · Waiting
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
                     <button
-                      key={apt.id}
+                      onClick={() => setInvoiceOpen(true)}
+                      className="rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+                    >
+                      View Details / Rx PDF
+                    </button>
+                    <button
+                      onClick={() =>
+                        setAppointmentStatus(activeApt.id, "cancelled")
+                      }
+                      className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                    >
+                      Cancel Appointment
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+
+            {/* Medical History & Prescriptions */}
+            <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                  Medical History &amp; Prescriptions
+                </h2>
+                <span className="text-[11px] font-medium text-[#64748B]">
+                  Private to {patient.name}
+                </span>
+              </div>
+
+              <div className="mt-4 divide-y divide-[#F1F5F9]">
+                {patient.history.map((h) => (
+                  <div
+                    key={h.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-4 text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-[#0F172A]">
+                        {h.complaint}
+                      </div>
+                      <div className="mt-0.5 text-[#64748B]">
+                        {h.date} · {h.doctorName}
+                      </div>
+                      <div className="mt-0.5 text-[#0F766E]">{h.diagnosis}</div>
+                    </div>
+                    <button
+                      onClick={() => setInvoiceOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                    >
+                      <FileDown className="h-3.5 w-3.5" />
+                      Prescription PDF
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Billing & Invoices */}
+            <section
+              id="tour-patient-billing"
+              className="rounded-xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                  Billing &amp; Invoices
+                </h2>
+                {activeApt && activeApt.paymentStatus !== "paid" && (
+                  <button
+                    onClick={() => setPayModalOpen(!payModalOpen)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+                  >
+                    <Wallet className="h-3.5 w-3.5" />
+                    Pay via UPI / Cash
+                  </button>
+                )}
+              </div>
+
+              {payModalOpen && activeApt && bill && (
+                <div className="mt-4 grid gap-4 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 p-4 sm:grid-cols-2">
+                  <DemoUpiQr
+                    upiId={state.settings.upiId}
+                    payeeName={state.settings.upiPayeeName}
+                    amount={bill.grandTotal}
+                  />
+                  <div className="space-y-3 text-xs">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPayChoice("upi")}
+                        className={`rounded-lg border py-2 font-semibold ${
+                          payChoice === "upi"
+                            ? "border-[#2563EB] bg-white text-[#1E40AF]"
+                            : "border-[#E2E8F0] bg-white/60 text-[#64748B]"
+                        }`}
+                      >
+                        Online (UPI)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPayChoice("cash")}
+                        className={`rounded-lg border py-2 font-semibold ${
+                          payChoice === "cash"
+                            ? "border-[#2563EB] bg-white text-[#1E40AF]"
+                            : "border-[#E2E8F0] bg-white/60 text-[#64748B]"
+                        }`}
+                      >
+                        Offline (Cash)
+                      </button>
+                    </div>
+                    {payChoice === "upi" && (
+                      <input
+                        value={upiRef}
+                        onChange={(e) => setUpiRef(e.target.value)}
+                        placeholder="Enter UPI Ref / UTR (optional)"
+                        className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 font-mono text-xs"
+                      />
+                    )}
+                    <button
+                      onClick={() => {
+                        submitPatientPayment(activeApt.id, payChoice, upiRef);
+                        setPayModalOpen(false);
+                      }}
+                      className="w-full rounded-lg bg-[#0F766E] py-2.5 font-semibold text-white hover:bg-[#115E59]"
+                    >
+                      Submit {payChoice === "upi" ? "UPI Payment" : "Cash Selection"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[480px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]">
+                      <th className="px-3 py-2.5 font-medium">Invoice ID</th>
+                      <th className="px-3 py-2.5 font-medium">Date</th>
+                      <th className="px-3 py-2.5 font-medium">Amount</th>
+                      <th className="px-3 py-2.5 font-medium">Status</th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {myAppointments.map((apt) => {
+                      const amt = calcAppointmentTotal(
+                        apt.consultationFee,
+                        apt.charges,
+                        apt.medicines,
+                        patient.plan === "paid"
+                      ).grandTotal;
+                      return (
+                        <tr key={apt.id}>
+                          <td className="px-3 py-3 font-mono font-semibold text-[#0F172A]">
+                            {apt.appointmentNumber}
+                          </td>
+                          <td className="tabular-nums px-3 py-3 text-[#64748B]">
+                            {apt.date}
+                          </td>
+                          <td className="tabular-nums px-3 py-3 font-semibold text-[#0F172A]">
+                            {formatINR(amt)}
+                          </td>
+                          <td className="px-3 py-3">
+                            <StatusPill status={apt.paymentStatus} />
+                          </td>
+                          <td className="px-3 py-3 text-right">
+                            <button
+                              onClick={() => setInvoiceOpen(true)}
+                              className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                              Download Invoice
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          {/* Right Sidebar: Book New Appointment + Patient Profile */}
+          <div className="space-y-6 lg:col-span-4">
+            <form
+              onSubmit={handleBook}
+              className="space-y-4 rounded-xl border border-[#E2E8F0] bg-white p-5"
+            >
+              <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                Book New Appointment
+              </h2>
+
+              <div>
+                <label className="text-xs font-medium text-[#64748B]">
+                  Department
+                </label>
+                <select
+                  value={dept}
+                  onChange={(e) => setDept(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-xs focus:border-[#2563EB] focus:outline-none"
+                >
+                  <option>General Medicine</option>
+                  <option>Cardiology</option>
+                  <option>Pediatrics</option>
+                  <option>Orthopedics</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-[#64748B]">
+                  Doctor
+                </label>
+                <select
+                  value={doctorId}
+                  onChange={(e) => setDoctorId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-xs focus:border-[#2563EB] focus:outline-none"
+                >
+                  {state.doctors.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({formatINR(d.consultationFee)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-[#64748B]">
+                  Preferred Date
+                </label>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-xs tabular-nums focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-[#64748B]">
+                  Available Time Slots (24-hr)
+                </label>
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  {TIME_SLOTS.map((t) => (
+                    <button
                       type="button"
-                      onClick={() => setSelectedAptId(apt.id)}
-                      className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
-                        activeApt.id === apt.id
-                          ? "border-teal-600 bg-teal-50 text-teal-800"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      key={t}
+                      onClick={() => setSlot(t)}
+                      className={`tabular-nums rounded-lg border py-2 text-xs font-semibold transition ${
+                        slot === t
+                          ? "border-[#2563EB] bg-[#EFF6FF] text-[#1E40AF]"
+                          : "border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC]"
                       }`}
                     >
-                      {apt.appointmentNumber} (Q#{apt.queueNumber})
+                      {t}
                     </button>
                   ))}
                 </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-3 text-center min-[420px]:grid-cols-3">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                  <div className="text-[11px] font-medium text-slate-500">
-                    Appointment #
-                  </div>
-                  <div className="mt-1 font-mono text-sm font-bold text-slate-900 sm:text-base">
-                    {activeApt.appointmentNumber}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
-                  <div className="text-[11px] font-medium text-teal-700">
-                    Live Queue #
-                  </div>
-                  <div className="mt-1 text-2xl font-bold text-teal-800">
-                    #{activeApt.queueNumber}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
-                  <div className="flex items-center justify-center gap-1 text-[11px] font-medium text-sky-700">
-                    <Clock className="h-3 w-3" />
-                    Assume Time
-                  </div>
-                  <div className="mt-1 text-xl font-bold text-sky-900">
-                    {activeApt.assumeTimeMins === null
-                      ? "TBD"
-                      : activeApt.assumeTimeMins === 0
-                      ? "Done"
-                      : `${activeApt.assumeTimeMins} min`}
-                  </div>
-                </div>
               </div>
 
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-xs text-slate-600">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    Doctor:{" "}
-                    <strong className="text-slate-900">
-                      {activeApt.doctorName}
-                    </strong>
-                  </span>
-                  <span>
-                    Slot:{" "}
-                    <strong className="text-slate-900">
-                      {activeApt.date} · {activeApt.slot}
-                    </strong>
-                  </span>
-                </div>
-                <p className="mt-1.5">
-                  Reason:{" "}
-                  <span className="font-medium text-slate-800">
-                    {activeApt.reason}
-                  </span>
-                </p>
-                {activeApt.isMemberReferral && (
-                  <p className="mt-1.5 font-medium text-emerald-700">
-                    Paid Member Referral applied — Consultation Fee waived to ₹0
-                  </p>
-                )}
-              </div>
-            </div>
-          ) : (
-            <p className="mt-4 text-sm text-slate-500">
-              No appointments yet. Book one using the form on the right.
-            </p>
-          )}
-        </div>
-
-        {/* Book New Appointment */}
-        <form
-          onSubmit={handleBook}
-          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5"
-        >
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <CalendarPlus className="h-4 w-4 text-teal-600" />
-            Book Appointment
-          </h2>
-          <div>
-            <label className="text-xs font-semibold text-slate-600">
-              Select Doctor
-            </label>
-            <select
-              value={doctorId}
-              onChange={(e) => setDoctorId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-            >
-              {state.doctors.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} — {formatINR(d.consultationFee)} ({d.room})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-semibold text-slate-600">
-                Date
-              </label>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-600">
-                Time Slot
-              </label>
-              <select
-                value={slot}
-                onChange={(e) => setSlot(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-              >
-                <option>10:00 AM</option>
-                <option>11:30 AM</option>
-                <option>12:30 PM</option>
-                <option>05:30 PM</option>
-                <option>06:30 PM</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-600">
-              Health Concern
-            </label>
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Fever, throat pain, routine checkup"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-teal-600 py-2.5 text-xs font-semibold text-white hover:bg-teal-700"
-          >
-            Generate Queue # & Book
-          </button>
-        </form>
-      </section>
-
-      {/* Billing & UPI Section */}
-      <section
-        id="tour-patient-billing"
-        className="grid gap-5 lg:grid-cols-12"
-      >
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <IndianRupee className="h-4 w-4 text-teal-600" />
-              Expense Breakdown
-            </h2>
-            <div className="flex items-center gap-2">
-              {activeApt && (
-                <button
-                  onClick={() => setInvoiceOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-500 hover:bg-teal-50 hover:text-teal-800"
-                >
-                  <Printer className="h-3.5 w-3.5" />
-                  Print Slip / Rx
-                </button>
-              )}
-              {activeApt && <StatusPill status={activeApt.paymentStatus} />}
-            </div>
-          </div>
-
-          {activeApt && bill ? (
-            <div className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between border-b border-slate-100 py-1.5">
-                <span className="text-slate-600">
-                  Consultation Fee{" "}
-                  {activeApt.isMemberReferral && (
-                    <span className="text-xs font-medium text-emerald-700">
-                      (Referral Waived)
-                    </span>
-                  )}
-                </span>
-                <span className="font-medium text-slate-900">
-                  {formatINR(bill.consultationFee)}
-                </span>
-              </div>
-
-              {activeApt.charges.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex justify-between border-b border-slate-100 py-1.5"
-                >
-                  <span className="text-slate-600">{c.label}</span>
-                  <span className="font-medium text-slate-900">
-                    {formatINR(c.amount)}
-                  </span>
-                </div>
-              ))}
-
-              {activeApt.medicines.map((m) => (
-                <div
-                  key={m.medicineId}
-                  className="flex justify-between border-b border-slate-100 py-1.5"
-                >
-                  <span className="text-slate-600">
-                    Medicine: {m.name} × {m.qty}
-                  </span>
-                  <span className="font-medium text-slate-900">
-                    {formatINR(m.qty * m.unitPrice)}
-                  </span>
-                </div>
-              ))}
-
-              {bill.memberDiscount > 0 && (
-                <div className="flex justify-between border-b border-slate-100 py-1.5 text-emerald-700">
-                  <span>Paid Member Discount (10% on Medicines)</span>
-                  <span className="font-medium">
-                    -{formatINR(bill.memberDiscount)}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex justify-between pt-2 text-base font-bold text-slate-900">
-                <span>Total Payable</span>
-                <span className="text-teal-700">
-                  {formatINR(bill.grandTotal)}
-                </span>
-              </div>
-
-              {activeApt.upiRef && (
-                <p className="pt-1 font-mono text-xs text-slate-500">
-                  Submitted UPI Ref: {activeApt.upiRef}
-                </p>
-              )}
-            </div>
-          ) : (
-            <p className="mt-4 text-sm text-slate-500">No active bill yet.</p>
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Wallet className="h-4 w-4 text-teal-600" />
-            Choose Payment Method
-          </h2>
-
-          {activeApt && bill ? (
-            activeApt.paymentStatus === "paid" ? (
-              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-sm font-semibold text-emerald-800">
-                Payment Verified & Paid — Receipt Issued!
-              </div>
-            ) : (
-              <div className="mt-4 space-y-4">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentChoice("upi")}
-                    className={`rounded-xl border py-2 text-xs font-semibold ${
-                      paymentChoice === "upi"
-                        ? "border-teal-600 bg-teal-50 text-teal-800"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Online (UPI QR)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentChoice("cash")}
-                    className={`rounded-xl border py-2 text-xs font-semibold ${
-                      paymentChoice === "cash"
-                        ? "border-teal-600 bg-teal-50 text-teal-800"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Offline (Cash)
-                  </button>
-                </div>
-
-                {paymentChoice === "upi" ? (
-                  <>
-                    <DemoUpiQr
-                      upiId={state.settings.upiId}
-                      payeeName={state.settings.upiPayeeName}
-                      amount={bill.grandTotal}
-                    />
-                    <input
-                      value={upiRef}
-                      onChange={(e) => setUpiRef(e.target.value)}
-                      placeholder="Optional UPI Ref / UTR (demo auto-fills)"
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-teal-500 focus:outline-none"
-                    />
-                  </>
-                ) : (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
-                    Pay <strong>{formatINR(bill.grandTotal)}</strong> in cash at
-                    the Front Desk. Receptionist will click{" "}
-                    <strong>Verify & Mark Paid</strong> to update your receipt.
-                  </div>
-                )}
-
-                <button
-                  onClick={() =>
-                    submitPatientPayment(activeApt.id, paymentChoice, upiRef)
-                  }
-                  className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-teal-700"
-                >
-                  {paymentChoice === "upi"
-                    ? "I've Paid via UPI — Submit for Verification"
-                    : "Confirm Offline Cash Payment"}
-                </button>
-              </div>
-            )
-          ) : null}
-        </div>
-      </section>
-
-      {/* Visit History & Submit Review */}
-      <section className="grid gap-5 lg:grid-cols-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <History className="h-4 w-4 text-teal-600" />
-            Past Session History ({patient.history.length})
-          </h2>
-          <div className="mt-4 space-y-3">
-            {patient.history.map((h) => (
-              <div
-                key={h.id}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-slate-900">
-                    {h.date} · {h.doctorName}
-                  </span>
-                  <span className="font-semibold text-teal-700">
-                    {formatINR(h.totalAmount)}
-                  </span>
-                </div>
-                <p className="mt-1 text-slate-700">
-                  <strong>Complaint:</strong> {h.complaint}
-                </p>
-                <p className="text-slate-700">
-                  <strong>Diagnosis:</strong> {h.diagnosis}
-                </p>
-                {h.medicines.length > 0 && (
-                  <p className="mt-1 text-slate-500">
-                    Medicines:{" "}
-                    {h.medicines.map((m) => `${m.name} (×${m.qty})`).join(", ")}
-                  </p>
-                )}
-              </div>
-            ))}
-            {patient.history.length === 0 && (
-              <p className="text-xs text-slate-500">No past sessions yet.</p>
-            )}
-          </div>
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!comment.trim()) return;
-            addReview(patient.name, rating, comment, patient.plan === "paid");
-            setComment("");
-          }}
-          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5"
-        >
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Star className="h-4 w-4 text-amber-500" />
-            Share a Clinic Review
-          </h2>
-          <div className="flex items-center gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
               <button
-                type="button"
-                key={n}
-                onClick={() => setRating(n)}
-                className="p-1"
+                type="submit"
+                className="w-full rounded-lg bg-[#2563EB] py-2.5 text-xs font-semibold text-white hover:bg-[#1E40AF]"
               >
-                <Star
-                  className={`h-5 w-5 ${
-                    n <= rating
-                      ? "fill-amber-400 text-amber-400"
-                      : "text-slate-300"
-                  }`}
-                />
+                Confirm Appointment
               </button>
-            ))}
+            </form>
+
+            {/* Patient Profile */}
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[16px] font-semibold text-[#0F172A]">
+                  Patient Profile
+                </h2>
+                <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E40AF]">
+                  {patient.plan === "paid" ? "Paid Member" : "Free Plan"}
+                </span>
+              </div>
+              <dl className="mt-4 space-y-2.5 text-xs">
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Patient ID</dt>
+                  <dd className="font-mono font-semibold text-[#0F172A]">
+                    PT-10482
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Age / Gender</dt>
+                  <dd className="font-semibold text-[#0F172A]">
+                    {patient.age} yrs · {patient.gender}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Mobile</dt>
+                  <dd className="tabular-nums font-semibold text-[#0F172A]">
+                    {patient.phone}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#64748B]">Clinic Desk</dt>
+                  <dd className="tabular-nums font-semibold text-[#0F172A]">
+                    {state.settings.clinicPhone}
+                  </dd>
+                </div>
+              </dl>
+            </div>
           </div>
-          <textarea
-            rows={3}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder="How was your visit and live queue experience?"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-teal-600 py-2 text-xs font-semibold text-white hover:bg-teal-700"
-          >
-            Publish Review
-          </button>
-        </form>
-      </section>
+        </div>
+      </main>
 
       {activeApt && (
         <InvoiceModal

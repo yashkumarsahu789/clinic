@@ -1,55 +1,96 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  CalendarCheck2,
-  CheckCircle2,
-  Gift,
-  PhoneCall,
-  Printer,
+  ArrowLeftRight,
+  Bell,
+  Calendar,
+  CreditCard,
+  LayoutGrid,
+  ListOrdered,
+  Package,
+  Plus,
   Search,
+  Siren,
   UserPlus,
-  WalletCards,
+  X,
 } from "lucide-react";
 import { useClinic } from "@/context/ClinicContext";
+import { ArogyaLogo } from "@/components/ArogyaLogo";
 import { StatusPill } from "@/components/StatusPill";
 import { InvoiceModal } from "@/components/InvoiceModal";
 import { calcAppointmentTotal, formatINR } from "@/lib/format";
 import { Appointment } from "@/types/clinic";
 import { TODAY } from "@/data/mockData";
 
+const SIDEBAR_ITEMS = [
+  { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "queue", label: "Queue Management", icon: ListOrdered },
+  { id: "appointments", label: "Appointments", icon: Calendar },
+  { id: "billing", label: "Billing", icon: CreditCard },
+  { id: "referrals", label: "Referrals", icon: ArrowLeftRight },
+  { id: "inventory", label: "Inventory", icon: Package },
+];
+
 export default function ReceptionistPanelPage() {
   const {
     state,
     bookAppointment,
     verifyAppointment,
+    setAppointmentStatus,
     toggleMemberReferral,
     markPaymentPaid,
-    logEmergencyCall,
-    markEmergencyPaid,
-    setEmergencyStatus,
     bookFromFollowUpRequest,
   } = useClinic();
+  const router = useRouter();
 
-  // Walk-in form state
+  const [activeNav, setActiveNav] = useState("overview");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [walkinOpen, setWalkinOpen] = useState(false);
+  const [invoiceApt, setInvoiceApt] = useState<Appointment | null>(null);
+
+  // Walk-in modal state
   const [patientName, setPatientName] = useState("");
   const [patientPhone, setPatientPhone] = useState("+91 ");
   const [doctorId, setDoctorId] = useState(state.doctors[0]?.id ?? "doc-1");
   const [reason, setReason] = useState("");
   const [isReferral, setIsReferral] = useState(false);
-  const [referrerName, setReferrerName] = useState("Aarav Sharma");
 
-  // Emergency call log form
-  const [emName, setEmName] = useState("");
-  const [emPhone, setEmPhone] = useState("+91 ");
-  const [emReason, setEmReason] = useState("");
-  const [emDocId, setEmDocId] = useState(state.doctors[0]?.id ?? "doc-1");
-  const [emUpiRef, setEmUpiRef] = useState("");
+  const waitingCount = state.appointments.filter(
+    (a) => a.status === "waiting" || a.status === "pending_verification"
+  ).length;
+  const completedCount = state.appointments.filter(
+    (a) => a.status === "completed"
+  ).length;
+  const pendingTotal = state.appointments.reduce((sum, a) => {
+    if (a.paymentStatus === "paid") return sum;
+    const p = state.patients.find((pt) => pt.id === a.patientId);
+    return (
+      sum +
+      calcAppointmentTotal(
+        a.consultationFee,
+        a.charges,
+        a.medicines,
+        p?.plan === "paid"
+      ).grandTotal
+    );
+  }, 0);
 
-  // Search, filter & printable invoice state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [invoiceApt, setInvoiceApt] = useState<Appointment | null>(null);
+  const lowStockMeds = state.medicines.filter(
+    (m) => m.stock <= m.lowStockThreshold
+  );
+
+  const filteredAppointments = state.appointments.filter((a) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      a.patientName.toLowerCase().includes(q) ||
+      a.patientPhone.toLowerCase().includes(q) ||
+      a.appointmentNumber.toLowerCase().includes(q)
+    );
+  });
 
   const handleWalkIn = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,11 +100,11 @@ export default function ReceptionistPanelPage() {
       patientPhone,
       doctorId,
       date: TODAY,
-      slot: "Walk-in",
+      slot: "11:00",
       reason: reason || "Walk-in Consultation",
       source: "walkin",
       isMemberReferral: isReferral,
-      referredByMemberName: isReferral ? referrerName : undefined,
+      referredByMemberName: isReferral ? "Aarav Mehta" : undefined,
       status: "waiting",
       paymentMethod: "cash",
     });
@@ -71,457 +112,496 @@ export default function ReceptionistPanelPage() {
     setPatientPhone("+91 ");
     setReason("");
     setIsReferral(false);
+    setWalkinOpen(false);
   };
-
-  const handleEmergencySubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emName.trim()) return;
-    logEmergencyCall({
-      callerName: emName,
-      phone: emPhone,
-      reason: emReason || "Urgent consultation call",
-      assignedDoctorId: emDocId,
-      upiRef: emUpiRef,
-    });
-    setEmName("");
-    setEmPhone("+91 ");
-    setEmReason("");
-    setEmUpiRef("");
-  };
-
-  const pendingVerification = state.appointments.filter(
-    (a) => a.status === "pending_verification"
-  );
-  const pendingFollowUps = state.followUpRequests.filter(
-    (r) => r.status === "pending"
-  );
-
-  const filteredAppointments = state.appointments.filter((apt) => {
-    const matchesStatus =
-      statusFilter === "all" || apt.status === statusFilter;
-    const q = searchQuery.trim().toLowerCase();
-    const matchesQuery =
-      !q ||
-      apt.patientName.toLowerCase().includes(q) ||
-      apt.patientPhone.toLowerCase().includes(q) ||
-      apt.appointmentNumber.toLowerCase().includes(q);
-    return matchesStatus && matchesQuery;
-  });
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
-              Receptionist Desk
-            </h1>
-            <p className="text-xs text-slate-500">
-              Unified walk-in & online queue, Paid Member Referral (₹0), payment
-              verification & emergency calls.
-            </p>
-          </div>
-          <div className="flex gap-2 text-xs font-semibold">
-            <span className="rounded-xl bg-amber-50 px-3 py-1.5 text-amber-800 ring-1 ring-amber-200">
-              {pendingVerification.length} Online to Verify
-            </span>
-            <span className="rounded-xl bg-sky-50 px-3 py-1.5 text-sky-800 ring-1 ring-sky-200">
-              {pendingFollowUps.length} Follow-up Requests
-            </span>
-          </div>
+    <div className="flex min-h-screen bg-[#F8FAFC]">
+      {/* Desktop Left Sidebar (240px) */}
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-[#E2E8F0] bg-white lg:flex">
+        <div className="flex h-16 items-center border-b border-[#E2E8F0] px-5">
+          <ArogyaLogo subtitle="Reception Desk" />
         </div>
-      </div>
-
-      {/* Walk-in & Online Verification */}
-      <section
-        id="tour-reception-walkin"
-        className="grid gap-5 lg:grid-cols-12"
-      >
-        {/* Walk-in Form */}
-        <form
-          onSubmit={handleWalkIn}
-          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5"
-        >
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <UserPlus className="h-4 w-4 text-teal-600" />
-            Register Walk-in Patient
-          </h2>
-          <p className="text-xs text-slate-500">
-            Same unified queue form as online bookings — generates Queue # &
-            Appointment #.
-          </p>
-
-          <input
-            value={patientName}
-            onChange={(e) => setPatientName(e.target.value)}
-            required
-            placeholder="Patient Full Name"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-          />
-          <input
-            value={patientPhone}
-            onChange={(e) => setPatientPhone(e.target.value)}
-            required
-            placeholder="Phone Number"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-          />
-          <select
-            value={doctorId}
-            onChange={(e) => setDoctorId(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-          >
-            {state.doctors.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} — {formatINR(d.consultationFee)}
-              </option>
-            ))}
-          </select>
-          <input
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Reason / symptoms"
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
-          />
-
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs">
-            <input
-              type="checkbox"
-              checked={isReferral}
-              onChange={(e) => setIsReferral(e.target.checked)}
-              className="mt-0.5 rounded border-emerald-400 text-emerald-600"
-            />
-            <div>
-              <span className="flex items-center gap-1 font-bold text-emerald-900">
-                <Gift className="h-3.5 w-3.5" />
-                Paid Member Referral (₹0 Consultation Fee)
-              </span>
-              <span className="text-emerald-700">
-                Check when a Paid Member accompanies a new customer.
-              </span>
-            </div>
-          </label>
-
-          {isReferral && (
-            <input
-              value={referrerName}
-              onChange={(e) => setReferrerName(e.target.value)}
-              placeholder="Accompanying Paid Member Name"
-              className="w-full rounded-xl border border-emerald-300 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
-            />
-          )}
-
+        <nav className="flex-1 space-y-1 p-3">
+          {SIDEBAR_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeNav === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveNav(item.id)}
+                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+                  active
+                    ? "bg-[#EFF6FF] font-semibold text-[#2563EB]"
+                    : "text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="border-t border-[#E2E8F0] p-3">
           <button
-            type="submit"
-            className="w-full rounded-xl bg-teal-600 py-2.5 text-xs font-semibold text-white hover:bg-teal-700"
+            onClick={() => router.push("/staff-login")}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
           >
-            Add Walk-in to Live Queue
+            <ArrowLeftRight className="h-4 w-4" />
+            Switch Role
           </button>
-        </form>
+        </div>
+      </aside>
 
-        {/* Online Verification + Unified Queue Table */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <CheckCircle2 className="h-4 w-4 text-teal-600" />
-              Today&apos;s Queue & Online Verification
-            </h2>
-            <div className="relative w-full sm:w-56">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Header */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="lg:hidden">
+              <ArogyaLogo subtitle="" />
+            </div>
+            <div className="relative hidden max-w-sm flex-1 sm:block">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#64748B]" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name, phone, APT..."
-                className="w-full rounded-lg border border-slate-300 bg-slate-50 py-1.5 pl-8 pr-2.5 text-xs focus:border-teal-500 focus:bg-white focus:outline-none"
+                placeholder="Search patient by Name, ID, or +91 mobile..."
+                className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-2 pl-9 pr-3 text-xs focus:border-[#2563EB] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {[
-              { id: "all", label: "All" },
-              { id: "pending_verification", label: "To Verify" },
-              { id: "waiting", label: "Waiting" },
-              { id: "in_consultation", label: "In Cabin" },
-              { id: "completed", label: "Completed" },
-            ].map((f) => (
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs tabular-nums text-[#64748B] md:inline-flex">
+              25/12/2026
+            </span>
+            <Link
+              href="/emergency"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B91C1C] px-3 py-2 text-xs font-semibold text-white hover:bg-[#991B1B]"
+            >
+              <Siren className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Emergency</span>
+            </Link>
+            <button
+              aria-label="Alerts"
+              className="relative rounded-lg border border-[#E2E8F0] p-2 text-[#64748B]"
+            >
+              <Bell className="h-4 w-4" />
+              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#DC2626] text-[10px] font-bold text-white">
+                {lowStockMeds.length + state.emergencyCalls.length}
+              </span>
+            </button>
+            <div className="hidden items-center gap-2 text-xs sm:flex">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F0FDFA] font-bold text-[#0F766E]">
+                KR
+              </span>
+              <div className="leading-tight">
+                <div className="font-semibold text-[#0F172A]">Kavita Rao</div>
+                <div className="text-[10px] text-[#64748B]">Receptionist</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="space-y-6 p-4 sm:p-6">
+          {/* Page Header + Action Buttons */}
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-[24px] font-bold text-[#0F172A]">
+                Reception Operations
+              </h1>
+              <p className="text-xs text-[#64748B]">
+                Manage check-ins, live tokens, appointments, and front-desk
+                billing.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
               <button
-                key={f.id}
-                onClick={() => setStatusFilter(f.id)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                  statusFilter === f.id
-                    ? "bg-teal-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
+                onClick={() => setWalkinOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]"
               >
-                {f.label}
+                <UserPlus className="h-3.5 w-3.5" />
+                + Register Patient
               </button>
-            ))}
+              <button
+                onClick={() => setWalkinOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Walk-in Registration
+              </button>
+              <button
+                onClick={() => setWalkinOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#115E59]"
+              >
+                Generate Token
+              </button>
+            </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="py-2 pr-3">Q# / Apt</th>
-                  <th className="py-2 pr-3">Patient</th>
-                  <th className="py-2 pr-3">Doctor</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">Referral</th>
-                  <th className="py-2 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredAppointments.map((apt) => (
-                  <tr key={apt.id}>
-                    <td className="py-3 pr-3 font-mono font-semibold text-slate-900">
-                      #{apt.queueNumber}
-                      <div className="text-[10px] font-normal text-slate-400">
-                        {apt.appointmentNumber}
-                      </div>
-                    </td>
-                    <td className="py-3 pr-3">
-                      <div className="font-semibold text-slate-900">
+          {/* 5 KPI Cards */}
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="text-xs text-[#64748B]">Total Patients Today</div>
+              <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
+                {45 + state.patients.length}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="text-xs text-[#64748B]">Appointments Today</div>
+              <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
+                {39 + state.appointments.length}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="text-xs text-[#64748B]">Waiting Patients</div>
+              <div className="tabular-nums mt-1 text-2xl font-bold text-[#EA580C]">
+                {waitingCount + 5}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="text-xs text-[#64748B]">
+                Completed Consultations
+              </div>
+              <div className="tabular-nums mt-1 text-2xl font-bold text-[#16A34A]">
+                {completedCount + 31}
+              </div>
+            </div>
+            <div className="col-span-2 rounded-xl border border-[#E2E8F0] bg-white p-4 sm:col-span-1">
+              <div className="text-xs text-[#64748B]">Pending Payments</div>
+              <div className="tabular-nums mt-1 text-2xl font-bold text-[#EA580C]">
+                {formatINR(pendingTotal)}
+              </div>
+            </div>
+          </section>
+
+          {/* Live Patient Queue */}
+          <section
+            id="tour-reception-walkin"
+            className="rounded-xl border border-[#E2E8F0] bg-white p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                Live Patient Queue
+              </h2>
+              <span className="text-xs text-[#64748B]">
+                Unique tokens per clinic day · 25/12/2026
+              </span>
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[680px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]">
+                    <th className="px-3 py-2.5 font-medium">Token</th>
+                    <th className="px-3 py-2.5 font-medium">Patient Name</th>
+                    <th className="px-3 py-2.5 font-medium">Doctor</th>
+                    <th className="px-3 py-2.5 font-medium">Appt. Time</th>
+                    <th className="px-3 py-2.5 font-medium">Referral</th>
+                    <th className="px-3 py-2.5 font-medium">Queue Status</th>
+                    <th className="px-3 py-2.5 text-right font-medium">
+                      Action
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F5F9]">
+                  {filteredAppointments.map((apt) => (
+                    <tr key={apt.id}>
+                      <td className="px-3 py-3 font-mono font-bold text-[#0F172A]">
+                        A-{apt.queueNumber}
+                      </td>
+                      <td className="px-3 py-3 font-semibold text-[#0F172A]">
                         {apt.patientName}
+                        <div className="text-[10px] font-normal uppercase text-[#64748B]">
+                          {apt.source}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-[#64748B]">
+                        {apt.doctorName}
+                      </td>
+                      <td className="tabular-nums px-3 py-3 text-[#0F172A]">
+                        {apt.slot}
+                      </td>
+                      <td className="px-3 py-3">
+                        <button
+                          onClick={() => toggleMemberReferral(apt.id)}
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                            apt.isMemberReferral
+                              ? "bg-[#F5F3FF] text-[#6D28D9]"
+                              : "bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]"
+                          }`}
+                        >
+                          {apt.isMemberReferral ? "₹0 Applied" : "Apply ₹0"}
+                        </button>
+                      </td>
+                      <td className="px-3 py-3">
+                        <StatusPill status={apt.status} />
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          {apt.status === "pending_verification" ? (
+                            <button
+                              onClick={() => verifyAppointment(apt.id)}
+                              className="rounded-lg bg-[#0F766E] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#115E59]"
+                            >
+                              Check In
+                            </button>
+                          ) : apt.status === "waiting" ? (
+                            <button
+                              onClick={() =>
+                                setAppointmentStatus(apt.id, "in_consultation")
+                              }
+                              className="rounded-lg bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1E40AF]"
+                            >
+                              In Consultation
+                            </button>
+                          ) : null}
+                          <button
+                            onClick={() => setInvoiceApt(apt)}
+                            className="rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                          >
+                            View
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* Bottom Grid: Billing + Referrals & Inventory Alerts */}
+          <section
+            id="tour-reception-payments"
+            className="grid gap-6 lg:grid-cols-12"
+          >
+            {/* Front-Desk Billing */}
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-7">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                  Front-Desk Billing
+                </h2>
+                <span className="text-xs text-[#64748B]">
+                  Auditable billing log
+                </span>
+              </div>
+
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[480px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]">
+                      <th className="px-3 py-2 font-medium">Patient</th>
+                      <th className="px-3 py-2 font-medium">Invoice</th>
+                      <th className="px-3 py-2 font-medium">Total</th>
+                      <th className="px-3 py-2 font-medium">Status</th>
+                      <th className="px-3 py-2 text-right font-medium">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {state.appointments.map((apt) => {
+                      const pat = state.patients.find(
+                        (p) => p.id === apt.patientId
+                      );
+                      const amt = calcAppointmentTotal(
+                        apt.consultationFee,
+                        apt.charges,
+                        apt.medicines,
+                        pat?.plan === "paid"
+                      ).grandTotal;
+                      return (
+                        <tr key={apt.id}>
+                          <td className="px-3 py-3 font-semibold text-[#0F172A]">
+                            {apt.patientName}
+                          </td>
+                          <td className="px-3 py-3 font-mono text-[#64748B]">
+                            {apt.appointmentNumber}
+                          </td>
+                          <td className="tabular-nums px-3 py-3 font-bold text-[#0F172A]">
+                            {formatINR(amt)}
+                          </td>
+                          <td className="px-3 py-3">
+                            <StatusPill status={apt.paymentStatus} />
+                          </td>
+                          <td className="px-3 py-3 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              {apt.paymentStatus !== "paid" && (
+                                <button
+                                  onClick={() => markPaymentPaid(apt.id)}
+                                  className="font-semibold text-[#2563EB] hover:underline"
+                                >
+                                  Record Payment
+                                </button>
+                              )}
+                              <button
+                                onClick={() => setInvoiceApt(apt)}
+                                className="text-[#64748B] hover:text-[#0F172A]"
+                              >
+                                Print
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Right: Referral Management + Pharmacy Inventory Alerts */}
+            <div className="space-y-6 lg:col-span-5">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+                <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                  Referral Management
+                </h2>
+                <div className="mt-3 space-y-2.5">
+                  {state.followUpRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] p-3.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#0F172A]">
+                          {req.patientName}
+                        </span>
+                        <StatusPill
+                          status={req.status === "booked" ? "booked" : "referred"}
+                        />
                       </div>
-                      <div className="text-[10px] uppercase text-slate-400">
-                        {apt.source}
+                      <p className="mt-1 text-[#6D28D9]">
+                        To: <strong>{req.doctorName}</strong>
+                      </p>
+                      <p className="mt-0.5 text-[#64748B]">
+                        Reason: {req.reason}
+                      </p>
+                      {req.status === "pending" && (
+                        <button
+                          onClick={() => bookFromFollowUpRequest(req.id)}
+                          className="mt-2 rounded-lg bg-[#7C3AED] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#6D28D9]"
+                        >
+                          Confirm Referral Slot
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[18px] font-semibold text-[#0F172A]">
+                    Pharmacy Inventory Alerts
+                  </h2>
+                  <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#B91C1C]">
+                    {lowStockMeds.length} Alerts
+                  </span>
+                </div>
+                <div className="mt-3 divide-y divide-[#F1F5F9]">
+                  {lowStockMeds.map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between gap-2 py-2.5 text-xs"
+                    >
+                      <div>
+                        <div className="font-semibold text-[#0F172A]">
+                          {m.name}
+                        </div>
+                        <div className="tabular-nums text-[11px] text-[#64748B]">
+                          Avail: {m.stock} · Min: {m.lowStockThreshold}
+                        </div>
                       </div>
-                    </td>
-                    <td className="py-3 pr-3 text-slate-600">
-                      {apt.doctorName}
-                    </td>
-                    <td className="py-3 pr-3">
-                      <StatusPill status={apt.status} />
-                    </td>
-                    <td className="py-3 pr-3">
-                      <button
-                        onClick={() => toggleMemberReferral(apt.id)}
-                        className={`rounded-lg px-2 py-1 text-[10px] font-semibold ${
-                          apt.isMemberReferral
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                          m.stock === 0
+                            ? "bg-[#FEF2F2] text-[#B91C1C]"
+                            : "bg-[#FFFBEB] text-[#B45309]"
                         }`}
                       >
-                        {apt.isMemberReferral ? "₹0 Applied" : "Apply ₹0"}
-                      </button>
-                    </td>
-                    <td className="py-3 text-right">
-                      {apt.status === "pending_verification" ? (
-                        <button
-                          onClick={() => verifyAppointment(apt.id)}
-                          className="rounded-lg bg-teal-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-700"
-                        >
-                          Verify
-                        </button>
-                      ) : (
-                        <span className="text-[11px] text-slate-400">OK</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* Payments, Emergency Paid Calls & Follow-ups */}
-      <section
-        id="tour-reception-payments"
-        className="grid gap-5 lg:grid-cols-12"
-      >
-        {/* Payment Verification */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
-          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <WalletCards className="h-4 w-4 text-teal-600" />
-            Payment Verification (UPI / Cash)
-          </h2>
-          <div className="mt-4 space-y-2.5">
-            {state.appointments.map((apt) => {
-              const pat = state.patients.find((p) => p.id === apt.patientId);
-              const total = calcAppointmentTotal(
-                apt.consultationFee,
-                apt.charges,
-                apt.medicines,
-                pat?.plan === "paid"
-              ).grandTotal;
-
-              return (
-                <div
-                  key={apt.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs"
-                >
-                  <div>
-                    <div className="font-bold text-slate-900">
-                      {apt.patientName} · {apt.appointmentNumber}
+                        {m.stock === 0 ? "Out of Stock" : "Low Stock"}
+                      </span>
                     </div>
-                    <div className="text-slate-500">
-                      Total: <strong className="text-slate-800">{formatINR(total)}</strong> · Method:{" "}
-                      <span className="uppercase">{apt.paymentMethod}</span>
-                      {apt.upiRef && (
-                        <span className="ml-1 font-mono text-[10px]">
-                          ({apt.upiRef})
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={() => setInvoiceApt(apt)}
-                      title="Print receipt slip"
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-teal-500 hover:text-teal-700"
-                    >
-                      <Printer className="h-3 w-3" />
-                      Slip
-                    </button>
-                    <StatusPill status={apt.paymentStatus} />
-                    {apt.paymentStatus !== "paid" && (
-                      <button
-                        onClick={() => markPaymentPaid(apt.id)}
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700"
-                      >
-                        Verify & Mark Paid
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Emergency Paid Calls + Doctor Follow-up Requests */}
-        <div className="space-y-5 lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <PhoneCall className="h-4 w-4 text-rose-600" />
-              Emergency Paid Call Log
-            </h2>
-            <form onSubmit={handleEmergencySubmit} className="mt-3 space-y-2">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  value={emName}
-                  onChange={(e) => setEmName(e.target.value)}
-                  required
-                  placeholder="Caller Name"
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  value={emPhone}
-                  onChange={(e) => setEmPhone(e.target.value)}
-                  required
-                  placeholder="Phone"
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <input
-                value={emReason}
-                onChange={(e) => setEmReason(e.target.value)}
-                placeholder="Urgent issue description"
-                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-              />
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <select
-                  value={emDocId}
-                  onChange={(e) => setEmDocId(e.target.value)}
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                >
-                  {state.doctors.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
                   ))}
-                </select>
-                <input
-                  value={emUpiRef}
-                  onChange={(e) => setEmUpiRef(e.target.value)}
-                  placeholder="UPI Ref (optional)"
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
-                />
+                </div>
               </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      {/* Walk-in Registration Modal */}
+      {walkinOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4">
+          <form
+            onSubmit={handleWalkIn}
+            className="shadow-modal w-full max-w-md space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-6"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#0F172A]">
+                Walk-in Patient &amp; Token
+              </h2>
               <button
-                type="submit"
-                className="w-full rounded-lg bg-rose-600 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                type="button"
+                onClick={() => setWalkinOpen(false)}
+                className="rounded-lg p-1 text-[#64748B] hover:bg-[#F1F5F9]"
               >
-                Log Emergency Call ({formatINR(state.settings.emergencyCallFee)})
+                <X className="h-4 w-4" />
               </button>
-            </form>
-
-            <div className="mt-4 space-y-2">
-              {state.emergencyCalls.map((call) => (
-                <div
-                  key={call.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900">
-                      {call.callerName} ({call.phone})
-                    </span>
-                    <StatusPill status={call.paymentStatus} />
-                  </div>
-                  <p className="mt-1 text-slate-600">{call.reason}</p>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] text-slate-400">
-                      {call.upiRef} · {call.callStatus}
-                    </span>
-                    {call.paymentStatus !== "paid" ? (
-                      <button
-                        onClick={() => markEmergencyPaid(call.id)}
-                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
-                      >
-                        Mark Paid & Connect
-                      </button>
-                    ) : call.callStatus === "connected" ? (
-                      <button
-                        onClick={() => setEmergencyStatus(call.id, "completed")}
-                        className="rounded-lg bg-slate-800 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-slate-900"
-                      >
-                        Complete Call
-                      </button>
-                    ) : (
-                      <StatusPill status="completed" />
-                    )}
-                  </div>
-                </div>
-              ))}
             </div>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <CalendarCheck2 className="h-4 w-4 text-teal-600" />
-              Doctor Follow-up Requests
-            </h2>
-            <div className="mt-3 space-y-2">
-              {state.followUpRequests.map((req) => (
-                <div
-                  key={req.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
-                >
-                  <div>
-                    <div className="font-bold text-slate-900">
-                      {req.patientName} → {req.doctorName}
-                    </div>
-                    <div className="text-slate-500">
-                      Suggested: {req.suggestedDate} · {req.reason}
-                    </div>
-                  </div>
-                  {req.status === "pending" ? (
-                    <button
-                      onClick={() => bookFromFollowUpRequest(req.id)}
-                      className="shrink-0 rounded-lg bg-teal-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-teal-700"
-                    >
-                      Book Now
-                    </button>
-                  ) : (
-                    <StatusPill status="booked" />
-                  )}
-                </div>
+            <input
+              value={patientName}
+              onChange={(e) => setPatientName(e.target.value)}
+              required
+              placeholder="Patient Full Name"
+              className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-xs"
+            />
+            <input
+              value={patientPhone}
+              onChange={(e) => setPatientPhone(e.target.value)}
+              required
+              placeholder="+91 Mobile Number"
+              className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-xs tabular-nums"
+            />
+            <select
+              value={doctorId}
+              onChange={(e) => setDoctorId(e.target.value)}
+              className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-xs"
+            >
+              {state.doctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} ({formatINR(d.consultationFee)})
+                </option>
               ))}
-            </div>
-          </div>
+            </select>
+            <input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Chief complaint / reason"
+              className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-xs"
+            />
+            <label className="flex items-center gap-2 rounded-lg border border-[#DDD6FE] bg-[#F5F3FF] p-3 text-xs text-[#6D28D9]">
+              <input
+                type="checkbox"
+                checked={isReferral}
+                onChange={(e) => setIsReferral(e.target.checked)}
+              />
+              <span>
+                <strong>Paid Member Referral</strong> — apply ₹0 consultation
+                fee
+              </span>
+            </label>
+            <button
+              type="submit"
+              className="w-full rounded-lg bg-[#2563EB] py-2.5 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+            >
+              Register &amp; Generate Live Token
+            </button>
+          </form>
         </div>
-      </section>
+      )}
 
       {invoiceApt && (
         <InvoiceModal
