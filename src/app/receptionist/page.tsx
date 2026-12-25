@@ -204,6 +204,37 @@ export default function ReceptionistPanelPage() {
           </div>
         </header>
 
+        {/* Mobile/Tablet Quick Search & Navigation Strip */}
+        <div className="space-y-2 border-b border-[#E2E8F0] bg-white px-4 py-2.5 lg:hidden">
+          <div className="relative sm:hidden">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#64748B]" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Name, ID, or +91..."
+              className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-2 pl-8 pr-3 text-xs focus:border-[#2563EB] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto">
+            {SIDEBAR_ITEMS.map((item) => {
+              const active = activeNav === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveNav(item.id)}
+                  className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? "bg-[#EFF6FF] text-[#2563EB]"
+                      : "text-[#64748B] hover:bg-[#F1F5F9]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <main className="space-y-6 p-4 sm:p-6">
           {/* Page Header + Action Buttons */}
           <div className="flex flex-wrap items-start justify-between gap-4">

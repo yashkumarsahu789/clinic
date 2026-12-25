@@ -20,6 +20,7 @@ import {
   StaffMember,
 } from "@/types/clinic";
 import { INITIAL_CLINIC_STATE, TODAY } from "@/data/mockData";
+import { TourMode } from "@/data/tourSteps";
 import { calcAppointmentTotal } from "@/lib/format";
 
 const STORAGE_KEY = "carepulse_clinic_state_v1";
@@ -46,9 +47,13 @@ interface ClinicContextValue {
   clearToast: () => void;
   showToast: (msg: string) => void;
   // Tour
+  tourMenuOpen: boolean;
   tourOpen: boolean;
+  tourMode: TourMode;
   tourStep: number;
-  startTour: (step?: number) => void;
+  openTourMenu: () => void;
+  closeTourMenu: () => void;
+  startTour: (step?: number, mode?: TourMode) => void;
   closeTour: () => void;
   setTourStep: (step: number) => void;
   // Auth
@@ -142,7 +147,9 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<ClinicState>(INITIAL_CLINIC_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [tourMenuOpen, setTourMenuOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [tourMode, setTourMode] = useState<TourMode>("overall");
   const [tourStep, setTourStepState] = useState(0);
 
   useEffect(() => {
@@ -182,9 +189,24 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
 
   const clearToast = useCallback(() => setToast(null), []);
 
-  const startTour = useCallback((step = 0) => {
-    setTourStepState(step);
-    setTourOpen(true);
+  const openTourMenu = useCallback(() => {
+    setTourOpen(false);
+    setTourMenuOpen(true);
+  }, []);
+
+  const closeTourMenu = useCallback(() => setTourMenuOpen(false), []);
+
+  const startTour = useCallback((step = 0, mode?: TourMode) => {
+    if (mode) {
+      setTourMode(mode);
+      setTourStepState(step);
+      setTourMenuOpen(false);
+      setTourOpen(true);
+      return;
+    }
+    // If called without explicit mode, open the 2-option Tour Chooser modal
+    setTourOpen(false);
+    setTourMenuOpen(true);
   }, []);
 
   const closeTour = useCallback(() => setTourOpen(false), []);
@@ -961,8 +983,12 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
         toast,
         clearToast,
         showToast,
+        tourMenuOpen,
         tourOpen,
+        tourMode,
         tourStep,
+        openTourMenu,
+        closeTourMenu,
         startTour,
         closeTour,
         setTourStep,

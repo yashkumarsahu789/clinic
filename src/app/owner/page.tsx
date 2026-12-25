@@ -156,6 +156,16 @@ export default function OwnerPanelPage() {
                 </button>
               ))}
             </div>
+            <button
+              onClick={() => {
+                if (!isOwnerDoctor) loginAsRole("owner_doctor");
+                switchOwnerView(activeView === "owner" ? "doctor" : "owner");
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0FDFA] px-2.5 py-1.5 text-xs font-semibold text-[#0F766E] ring-1 ring-[#99F6E4] hover:bg-[#CCFBF1] lg:hidden"
+            >
+              <Stethoscope className="h-3.5 w-3.5" />
+              <span>{activeView === "owner" ? "Doctor View" : "Owner View"}</span>
+            </button>
             <div className="hidden items-center gap-2 text-xs md:flex">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] font-bold text-[#1E40AF]">
                 VD
@@ -169,6 +179,26 @@ export default function OwnerPanelPage() {
             </div>
           </div>
         </header>
+
+        {/* Mobile/Tablet Horizontal Navigation Strip */}
+        <div className="flex gap-1.5 overflow-x-auto border-b border-[#E2E8F0] bg-white px-4 py-2 lg:hidden">
+          {SIDEBAR_ITEMS.map((item) => {
+            const active = activeNav === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveNav(item.id)}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? "bg-[#EFF6FF] text-[#2563EB]"
+                    : "text-[#64748B] hover:bg-[#F1F5F9]"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
 
         {activeView === "doctor" ? (
           <DoctorWorkspace doctorIdOverride="doc-1" embedded />
