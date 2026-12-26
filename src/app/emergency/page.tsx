@@ -20,15 +20,6 @@ type FlowState =
   | "failed"
   | "alternative";
 
-const STEPS: { id: FlowState; label: string }[] = [
-  { id: "initiation", label: "1. Initiation" },
-  { id: "confirmation", label: "2. Confirmation" },
-  { id: "connecting", label: "3. Connecting" },
-  { id: "connected", label: "4. Connected" },
-  { id: "failed", label: "5. Failed" },
-  { id: "alternative", label: "6. Alternative" },
-];
-
 export default function EmergencyPage() {
   const { state, logEmergencyCall } = useClinic();
   const [flow, setFlow] = useState<FlowState>("confirmation");
@@ -75,26 +66,6 @@ export default function EmergencyPage() {
       </header>
 
       <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 pb-24 sm:px-6">
-        {/* 6-State Flow Switcher */}
-        <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-xs">
-          <span className="font-medium text-[#64748B]">
-            Emergency Flow State:
-          </span>
-          {STEPS.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => setFlow(s.id)}
-              className={`rounded-md px-2.5 py-1 font-semibold transition ${
-                flow === s.id
-                  ? "bg-[#FEE2E2] text-[#991B1B]"
-                  : "text-[#64748B] hover:bg-[#F1F5F9]"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-
         {/* Case Metadata Strip */}
         <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#E2E8F0] bg-white p-4 text-xs sm:grid-cols-4">
           <div>

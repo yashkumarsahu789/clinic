@@ -144,10 +144,10 @@ export const TOUR_STEPS_BY_MODE: Record<TourMode, TourStep[]> = {
       route: "/login",
       badge: "Patient Auth",
       summary:
-        "Dedicated self-service Patient Login & Create Account portal with Mobile +91 / Email toggle and interactive Preview State switcher.",
+        "Dedicated self-service Patient Login & Create Account portal with Mobile +91 / Email toggle and OTP verification.",
       highlights: [
-        "Test Default, OTP Step, Loading, Invalid OTP & Verified states",
-        "Instant Demo Login as Aarav Mehta (PT-10482)",
+        "Clean 2-step mobile OTP verification flow",
+        "Quick sign-in option as Aarav Mehta (PT-10482)",
       ],
     },
     {
@@ -182,7 +182,7 @@ export const TOUR_STEPS_BY_MODE: Record<TourMode, TourStep[]> = {
       targetId: "tour-patient-queue",
       badge: "Patient Panel",
       summary:
-        "Shows 4 summary KPIs, upcoming appointment details, live Token #A-104, estimated Assume Time wait, Cancel option, and Toggle Empty State demo.",
+        "Shows 4 summary KPIs, upcoming appointment details, live Token #A-104, estimated Assume Time wait, and Cancel option.",
       highlights: [
         "View Details / Rx PDF opens printable hospital-grade slip",
         "24-hr slot booking panel updates queue live",
@@ -355,10 +355,10 @@ export const TOUR_STEPS_BY_MODE: Record<TourMode, TourStep[]> = {
       route: "/login",
       badge: "Patient · 2",
       summary:
-        "Self-service Patient Login & Create Account with +91 Mobile OTP or Email sign-in, plus interactive Preview State buttons to demo every auth state.",
+        "Self-service Patient Login & Create Account with +91 Mobile OTP or Email sign-in.",
       highlights: [
-        "Default, OTP Step, Loading, Invalid OTP & Verified states",
-        "Instant Demo Login as Aarav Mehta",
+        "Clean 2-step OTP verification & error handling",
+        "Quick sign-in as Aarav Mehta",
       ],
     },
     {
@@ -368,7 +368,7 @@ export const TOUR_STEPS_BY_MODE: Record<TourMode, TourStep[]> = {
       targetId: "tour-patient-queue",
       badge: "Patient · 3",
       summary:
-        "Track your Token #A-104, upcoming consultation details, live estimated wait time, and Toggle Empty State directly from your dashboard.",
+        "Track your Token #A-104, upcoming consultation details, and live estimated wait time directly from your dashboard.",
       highlights: [
         "4 instant summary KPIs at the top",
         "Cancel Appointment or open Rx PDF in 1 click",

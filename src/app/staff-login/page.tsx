@@ -179,7 +179,7 @@ export default function StaffLoginPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    alert("Demo Mode: Click Login with any password.")
+                    showToast("Enter your Staff ID and click Login to continue.")
                   }
                   className="font-semibold text-[#2563EB] hover:underline"
                 >

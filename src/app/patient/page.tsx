@@ -44,7 +44,6 @@ export default function PatientPanelPage() {
     [state.appointments, patient.id]
   );
 
-  const [emptyState, setEmptyState] = useState(false);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [invoiceAptId, setInvoiceAptId] = useState<string | null>(null);
   const [payAptId, setPayAptId] = useState<string | null>(null);
@@ -113,7 +112,6 @@ export default function PatientPanelPage() {
       reason: `${dept} Consultation`,
       source: "online",
     });
-    setEmptyState(false);
   };
 
   return (
@@ -134,12 +132,6 @@ export default function PatientPanelPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setEmptyState(!emptyState)}
-              className="hidden rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] md:inline-flex"
-            >
-              {emptyState ? "Show Data" : "Toggle Empty State"}
-            </button>
             <Link
               href="/emergency"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#B91C1C] px-3 py-2 text-xs font-semibold text-white hover:bg-[#991B1B]"
@@ -173,19 +165,6 @@ export default function PatientPanelPage() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 pb-24 sm:px-6 sm:pb-24">
-        {/* Mobile Empty State Toggle */}
-        <div className="flex items-center justify-between md:hidden">
-          <span className="text-xs font-medium text-[#64748B]">
-            {patient.name} · <span className="font-mono">{patientCode}</span>
-          </span>
-          <button
-            onClick={() => setEmptyState(!emptyState)}
-            className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F172A]"
-          >
-            {emptyState ? "Show Data" : "Empty State"}
-          </button>
-        </div>
-
         {/* 4 Summary KPIs */}
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
@@ -193,12 +172,10 @@ export default function PatientPanelPage() {
               Upcoming Appointment
             </div>
             <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A] sm:text-2xl">
-              {emptyState ? "None" : activeApt?.date ?? "26/12/2026"}
+              {activeApt?.date ?? "26/12/2026"}
             </div>
             <div className="mt-1 text-xs font-medium text-[#0F766E]">
-              {emptyState
-                ? "Book a slot on right"
-                : `${activeApt?.slot ?? "10:30"} · ${activeApt?.doctorName ?? "Dr. Ananya Sharma"}`}
+              {`${activeApt?.slot ?? "10:30"} · ${activeApt?.doctorName ?? "Dr. Ananya Sharma"}`}
             </div>
           </div>
           <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
@@ -206,7 +183,7 @@ export default function PatientPanelPage() {
               Previous Visits
             </div>
             <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
-              {emptyState ? 0 : patient.history.length + 2}
+              {patient.history.length + 2}
             </div>
             <div className="mt-1 text-xs text-[#64748B]">
               Last visit: {patient.history[0]?.date ?? "12/11/2026"}
@@ -217,12 +194,10 @@ export default function PatientPanelPage() {
               Pending Payments
             </div>
             <div className="tabular-nums mt-1 text-2xl font-bold text-[#EA580C]">
-              {emptyState ? "₹0" : formatINR(pendingAmount)}
+              {formatINR(pendingAmount)}
             </div>
             <div className="mt-1 text-xs text-[#64748B]">
-              {emptyState
-                ? "All settled"
-                : `${unpaidCount} unpaid invoice${unpaidCount === 1 ? "" : "s"}`}
+              {`${unpaidCount} unpaid invoice${unpaidCount === 1 ? "" : "s"}`}
             </div>
           </div>
           <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
@@ -230,7 +205,7 @@ export default function PatientPanelPage() {
               Prescriptions
             </div>
             <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
-              {emptyState ? 0 : patient.history.length + 1}
+              {patient.history.length + 1}
             </div>
             <div className="mt-1 text-xs text-[#64748B]">
               Available to download
@@ -247,7 +222,7 @@ export default function PatientPanelPage() {
               id="tour-patient-queue"
               className="rounded-xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
             >
-              {emptyState || !activeApt ? (
+              {!activeApt ? (
                 <div className="py-8 text-center">
                   <h2 className="text-base font-semibold text-[#0F172A]">
                     No Upcoming Appointments
@@ -653,7 +628,7 @@ export default function PatientPanelPage() {
                     onClick={() => upgradePatientPlan(patient.id)}
                     className="mt-2.5 w-full rounded-lg bg-[#2563EB] py-2 font-semibold text-white hover:bg-[#1E40AF]"
                   >
-                    Activate Paid Membership (Demo)
+                    Activate Paid Membership
                   </button>
                 </div>
               ) : (

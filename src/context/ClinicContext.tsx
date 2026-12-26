@@ -831,7 +831,7 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
             : p
         ),
       }));
-      showToast("Upgraded to 1-Month Paid Membership (demo)!");
+      showToast("Upgraded to 1-Month Paid Membership!");
     },
     [showToast]
   );

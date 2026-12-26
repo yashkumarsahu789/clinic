@@ -82,33 +82,6 @@ export default function PatientLoginPage() {
       </header>
 
       <main className="mx-auto flex max-w-lg flex-col items-center px-4 py-10 sm:py-14">
-        {/* Preview State Bar matching Stitch */}
-        <div className="mb-5 flex w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-[11px]">
-          <span className="mr-1 font-medium text-[#64748B]">Preview State:</span>
-          {(
-            [
-              { id: "default", label: "Default" },
-              { id: "otp", label: "OTP Step" },
-              { id: "loading", label: "Loading" },
-              { id: "invalid", label: "Invalid OTP" },
-              { id: "verified", label: "Verified" },
-            ] as { id: PreviewState; label: string }[]
-          ).map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setPreview(s.id)}
-              className={`rounded-md px-2 py-1 font-medium transition ${
-                preview === s.id
-                  ? "bg-[#EFF6FF] font-semibold text-[#1E40AF]"
-                  : "text-[#64748B] hover:bg-[#F1F5F9]"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-
         {/* Auth Card */}
         <div className="w-full max-w-[440px] rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-7">
           <div className="grid grid-cols-2 rounded-lg bg-[#F1F5F9] p-1 text-xs font-semibold">
@@ -198,7 +171,7 @@ export default function PatientLoginPage() {
               {(preview === "otp" || preview === "invalid") && (
                 <div>
                   <label className="text-xs font-semibold text-[#0F172A]">
-                    Enter 4-digit OTP (Demo: any digits)
+                    Enter 4-digit OTP
                   </label>
                   <input
                     value={otp}
@@ -269,7 +242,7 @@ export default function PatientLoginPage() {
                   }}
                   className="font-semibold text-[#0F766E] hover:underline"
                 >
-                  Instant Demo Login as Aarav Mehta →
+                  Continue as Aarav Mehta →
                 </button>
                 <Link
                   href="/staff-login"

@@ -276,19 +276,13 @@ export default function ReceptionistPanelPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]"
               >
                 <UserPlus className="h-3.5 w-3.5" />
-                + Register Patient
-              </button>
-              <button
-                onClick={() => setWalkinOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Walk-in Registration
+                Register Walk-in
               </button>
               <button
                 onClick={() => setWalkinOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#115E59]"
               >
+                <Plus className="h-3.5 w-3.5" />
                 Generate Token
               </button>
             </div>

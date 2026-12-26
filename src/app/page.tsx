@@ -99,14 +99,6 @@ export default function HomePage() {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <button
-              onClick={() => startTour(0)}
-              title="Start Guided Tour"
-              className="hidden items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] sm:inline-flex"
-            >
-              <Compass className="h-3.5 w-3.5 text-[#2563EB]" />
-              Tour
-            </button>
             <Link
               href="/emergency"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-2.5 py-2 text-xs font-semibold text-white hover:bg-[#B91C1C] sm:px-3"
@@ -522,8 +514,7 @@ export default function HomePage() {
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#EFF6FF] px-5 py-3.5 text-xs">
           <div className="flex items-center gap-2 font-medium text-[#1E40AF]">
             <Activity className="h-4 w-4" />
-            Interactive Demo — Explore all 4 role portals or launch the 10-step
-            Guided Tour.
+            Quick Role Access — Explore all 4 clinic portals or launch the Guided Tour.
           </div>
           <div className="flex flex-wrap gap-2">
             <button
