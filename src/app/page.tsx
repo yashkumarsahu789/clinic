@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Activity,
   ArrowRight,
   Baby,
   Bone,
@@ -510,42 +509,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Subtle Quick Demo Strip */}
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#EFF6FF] px-5 py-3.5 text-xs">
-          <div className="flex items-center gap-2 font-medium text-[#1E40AF]">
-            <Activity className="h-4 w-4" />
-            Quick Role Access — Explore all 4 clinic portals or launch the Guided Tour.
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => {
-                loginAsRole("receptionist");
-                router.push("/receptionist");
-              }}
-              className="rounded-lg bg-white px-3 py-1.5 font-semibold text-[#0F172A] ring-1 ring-[#E2E8F0] hover:bg-[#F8FAFC]"
-            >
-              Receptionist
-            </button>
-            <button
-              onClick={() => {
-                loginAsRole("doctor");
-                router.push("/doctor");
-              }}
-              className="rounded-lg bg-white px-3 py-1.5 font-semibold text-[#0F172A] ring-1 ring-[#E2E8F0] hover:bg-[#F8FAFC]"
-            >
-              Doctor
-            </button>
-            <button
-              onClick={() => {
-                loginAsRole("owner_doctor");
-                router.push("/owner");
-              }}
-              className="rounded-lg bg-white px-3 py-1.5 font-semibold text-[#0F172A] ring-1 ring-[#E2E8F0] hover:bg-[#F8FAFC]"
-            >
-              Owner
-            </button>
-          </div>
-        </section>
       </main>
 
       <footer className="border-t border-[#E2E8F0] bg-white pb-16 sm:pb-0">
