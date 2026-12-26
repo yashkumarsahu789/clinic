@@ -435,7 +435,7 @@ export default function ReceptionistPanelPage() {
             className="grid gap-6 lg:grid-cols-12"
           >
             {/* Front-Desk Billing */}
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-7">
+            <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-7">
               <div className="flex items-center justify-between">
                 <h2 className="text-[18px] font-semibold text-[#0F172A]">
                   Front-Desk Billing
@@ -510,7 +510,7 @@ export default function ReceptionistPanelPage() {
             </div>
 
             {/* Right: Referral Management + Pharmacy Inventory Alerts */}
-            <div className="space-y-6 lg:col-span-5">
+            <div className="min-w-0 space-y-6 lg:col-span-5">
               <div
                 id="reception-referrals"
                 className="scroll-mt-24 rounded-xl border border-[#E2E8F0] bg-white p-5"

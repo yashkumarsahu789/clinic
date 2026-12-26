@@ -241,7 +241,7 @@ export default function PatientPanelPage() {
         {/* Main 2-Column Layout */}
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left Column */}
-          <div className="space-y-6 lg:col-span-8">
+          <div className="min-w-0 space-y-6 lg:col-span-8">
             {/* Upcoming Appointment & Live Queue */}
             <section
               id="tour-patient-queue"
@@ -518,7 +518,7 @@ export default function PatientPanelPage() {
           </div>
 
           {/* Right Sidebar: Book New Appointment + Patient Profile */}
-          <div className="space-y-6 lg:col-span-4">
+          <div className="min-w-0 space-y-6 lg:col-span-4">
             <form
               onSubmit={handleBook}
               className="space-y-4 rounded-xl border border-[#E2E8F0] bg-white p-5"

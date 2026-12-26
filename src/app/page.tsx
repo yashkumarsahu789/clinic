@@ -211,7 +211,7 @@ export default function HomePage() {
           id="tour-home-hero"
           className="grid items-center gap-10 lg:grid-cols-12"
         >
-          <div className="space-y-6 lg:col-span-6">
+          <div className="min-w-0 space-y-6 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1 text-xs font-medium text-[#1E40AF]">
               <MapPin className="h-3.5 w-3.5" />
               NABH Accredited · Indiranagar, Bengaluru
@@ -269,7 +269,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#F1F5F9]">
               <img
                 src={assetPath("/images/image_1.png")}
@@ -408,7 +408,7 @@ export default function HomePage() {
           id="how-it-works"
           className="grid gap-6 lg:grid-cols-12"
         >
-          <div className="space-y-5 lg:col-span-7">
+          <div className="min-w-0 space-y-5 lg:col-span-7">
             <h2 className="text-[24px] font-bold tracking-tight text-[#0F172A]">
               How Appointment Booking Works
             </h2>
@@ -465,7 +465,7 @@ export default function HomePage() {
 
           <div
             id="contact"
-            className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-5"
+            className="flex min-w-0 flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-5"
           >
             <div>
               <h2 className="text-[22px] font-bold tracking-tight text-[#0F172A]">

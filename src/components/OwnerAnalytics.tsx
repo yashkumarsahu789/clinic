@@ -31,7 +31,7 @@ export function OwnerAnalytics({
   return (
     <div className="grid gap-5 lg:grid-cols-12">
       {/* SVG Revenue Trend Line Chart */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-7">
+      <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-7">
         <div className="flex items-center justify-between">
           <h2 className="text-[18px] font-semibold text-[#0F172A]">
             Revenue Trend (₹ INR)
@@ -95,7 +95,7 @@ export function OwnerAnalytics({
       </div>
 
       {/* Department Distribution */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
+      <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
         <h2 className="text-[18px] font-semibold text-[#0F172A]">
           Department Distribution
         </h2>

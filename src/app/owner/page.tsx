@@ -478,7 +478,7 @@ export default function OwnerPanelPage() {
               id="owner-transactions-section"
               className="grid scroll-mt-24 gap-6 lg:grid-cols-12"
             >
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
+              <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-[18px] font-semibold text-[#0F172A]">
                     Recent Transactions
@@ -530,7 +530,7 @@ export default function OwnerPanelPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
+              <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-[18px] font-semibold text-[#0F172A]">
                     Security &amp; Audit Logs
