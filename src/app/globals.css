@@ -22,7 +22,7 @@
 }
 
 :root {
-  --background: #F8FAFC;
+  --background: #F4F7FB;
   --foreground: #0F172A;
 }
 
@@ -33,10 +33,11 @@ body {
 }
 
 body {
-  background-color: #F8FAFC;
-  color: #0F172A;
+  background-color: var(--background);
+  color: var(--foreground);
   font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 .tabular-nums {
@@ -52,19 +53,211 @@ body {
   transition: box-shadow 180ms ease-out;
 }
 
-/* Soft clinical modal shadow per ArogyaCare Design System */
+/* Soft clinical modal shadow */
 .shadow-modal {
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
 }
 
-/* Clean hospital-grade print styling for Invoice / Prescription modal */
+/* ============================================================================
+   Executive Clinical Dark Theme (System-Wide across all 8 screens & modals)
+   ============================================================================ */
+html.dark {
+  color-scheme: dark;
+  --background: #0B1120;
+  --foreground: #F1F5F9;
+}
+
+html.dark body {
+  background-color: #0B1120 !important;
+  color: #F1F5F9 !important;
+}
+
+/* Main canvases & surfaces */
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-\[\#F4F7FB\] {
+  background-color: #0B1120 !important;
+}
+
+html.dark .bg-white {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-\[\#F1F5F9\],
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #1E293B !important;
+}
+
+/* Semantic tinted badges & banners in dark mode */
+html.dark .bg-\[\#EFF6FF\],
+html.dark .bg-\[\#EFF6FF\]\/60 {
+  background-color: rgba(37, 99, 235, 0.16) !important;
+}
+
+html.dark .bg-\[\#F0FDFA\] {
+  background-color: rgba(15, 118, 110, 0.18) !important;
+}
+
+html.dark .bg-\[\#F0FDF4\] {
+  background-color: rgba(22, 163, 74, 0.16) !important;
+}
+
+html.dark .bg-\[\#FFFBEB\] {
+  background-color: rgba(217, 119, 6, 0.18) !important;
+}
+
+html.dark .bg-\[\#FFF7ED\] {
+  background-color: rgba(234, 88, 12, 0.18) !important;
+}
+
+html.dark .bg-\[\#FEF2F2\],
+html.dark .bg-\[\#FEE2E2\] {
+  background-color: rgba(220, 38, 38, 0.18) !important;
+}
+
+html.dark .bg-\[\#F5F3FF\] {
+  background-color: rgba(124, 58, 237, 0.18) !important;
+}
+
+/* Borders */
+html.dark .border-\[\#E2E8F0\],
+html.dark .border-slate-200,
+html.dark .border-slate-100,
+html.dark .divide-\[\#F1F5F9\] > :not(:first-child) {
+  border-color: #243247 !important;
+}
+
+html.dark .border-\[\#BFDBFE\] {
+  border-color: rgba(59, 130, 246, 0.4) !important;
+}
+
+html.dark .border-\[\#BBF7D0\] {
+  border-color: rgba(34, 197, 94, 0.35) !important;
+}
+
+html.dark .border-\[\#FDE68A\] {
+  border-color: rgba(245, 158, 11, 0.38) !important;
+}
+
+html.dark .border-\[\#FED7AA\] {
+  border-color: rgba(249, 115, 22, 0.38) !important;
+}
+
+html.dark .border-\[\#FECACA\],
+html.dark .border-\[\#FCA5A5\] {
+  border-color: rgba(239, 68, 68, 0.45) !important;
+}
+
+html.dark .border-\[\#DDD6FE\] {
+  border-color: rgba(139, 92, 246, 0.4) !important;
+}
+
+html.dark .border-\[\#99F6E4\] {
+  border-color: rgba(20, 184, 166, 0.4) !important;
+}
+
+/* Typography contrast */
+html.dark .text-\[\#0F172A\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #F1F5F9 !important;
+}
+
+html.dark .text-\[\#64748B\],
+html.dark .text-\[\#475569\],
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+  color: #94A3B8 !important;
+}
+
+html.dark .text-\[\#1E40AF\] {
+  color: #93C5FD !important;
+}
+
+html.dark .text-\[\#0F766E\],
+html.dark .text-\[\#115E59\] {
+  color: #5EEAD4 !important;
+}
+
+html.dark .text-\[\#15803D\],
+html.dark .text-\[\#16A34A\] {
+  color: #86EFAC !important;
+}
+
+html.dark .text-\[\#B45309\] {
+  color: #FCD34D !important;
+}
+
+html.dark .text-\[\#C2410C\],
+html.dark .text-\[\#EA580C\] {
+  color: #FDBA74 !important;
+}
+
+html.dark .text-\[\#B91C1C\],
+html.dark .text-\[\#991B1B\],
+html.dark .text-\[\#DC2626\] {
+  color: #FCA5A5 !important;
+}
+
+html.dark .text-\[\#6D28D9\] {
+  color: #C4B5FD !important;
+}
+
+/* Inputs, selects, textareas */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0F172A;
+  color: #F1F5F9;
+  border-color: #334155;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748B;
+}
+
+/* Hover states */
+html.dark .hover\:bg-\[\#F8FAFC\]:hover,
+html.dark .hover\:bg-\[\#F1F5F9\]:hover {
+  background-color: #1E293B !important;
+}
+
+html.dark .hover\:bg-\[\#EFF6FF\]:hover {
+  background-color: rgba(37, 99, 235, 0.24) !important;
+}
+
+/* Soft glow on dark modal */
+html.dark .shadow-modal {
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.65);
+}
+
+/* SVG Revenue Chart axis & grid */
+html.dark svg line[stroke="#E2E8F0"] {
+  stroke: #243247;
+}
+
+html.dark svg text.fill-\[\#0F172A\] {
+  fill: #F1F5F9;
+}
+
+html.dark svg text.fill-\[\#64748B\] {
+  fill: #94A3B8;
+}
+
+/* Always print invoices cleanly on crisp white paper even when Dark Mode is on */
 @media print {
+  html.dark body,
+  html.dark #printable-invoice,
   body * {
     visibility: hidden;
   }
   #printable-invoice,
   #printable-invoice * {
     visibility: visible;
+    color: #0F172A !important;
+    background: #FFFFFF !important;
+    border-color: #E2E8F0 !important;
   }
   #printable-invoice {
     position: fixed;
@@ -75,7 +268,7 @@ body {
     padding: 24px !important;
     border: none !important;
     box-shadow: none !important;
-    background: #ffffff !important;
+    background: #FFFFFF !important;
   }
   .no-print {
     display: none !important;
