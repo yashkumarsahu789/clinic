@@ -140,17 +140,24 @@ export function DoctorWorkspace({
               </button>
               <Link
                 href="/"
-                className="hidden rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] sm:inline-flex"
+                className="inline-flex rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] sm:px-3"
               >
                 Exit
               </Link>
             </div>
           </div>
+          {/* Mobile Clinical Info Strip */}
+          <div className="flex items-center justify-between border-t border-[#F1F5F9] bg-[#F8FAFC] px-4 py-1.5 text-[11px] font-medium text-[#64748B] md:hidden">
+            <span>25/12/2026</span>
+            <span className="tabular-nums text-[#0F172A]">
+              Consultations: 14 / 22
+            </span>
+          </div>
         </header>
       )}
 
       {/* 3-Column Clinical Workspace */}
-      <main className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-12">
+      <main className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 pb-24 sm:px-6 sm:pb-24 lg:grid-cols-12">
         {/* Left: Patient Queue */}
         <section
           id="tour-doctor-history"

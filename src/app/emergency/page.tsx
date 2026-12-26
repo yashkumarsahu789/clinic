@@ -74,7 +74,7 @@ export default function EmergencyPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 pb-24 sm:px-6">
         {/* 6-State Flow Switcher */}
         <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-xs">
           <span className="font-medium text-[#64748B]">

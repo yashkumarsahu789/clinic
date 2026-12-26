@@ -25,6 +25,7 @@ export default function PatientPanelPage() {
     bookAppointment,
     submitPatientPayment,
     setAppointmentStatus,
+    upgradePatientPlan,
   } = useClinic();
 
   const patientId =
@@ -45,6 +46,8 @@ export default function PatientPanelPage() {
 
   const [emptyState, setEmptyState] = useState(false);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [invoiceAptId, setInvoiceAptId] = useState<string | null>(null);
+  const [payAptId, setPayAptId] = useState<string | null>(null);
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [payChoice, setPayChoice] = useState<"upi" | "cash">("upi");
   const [upiRef, setUpiRef] = useState("");
@@ -57,6 +60,18 @@ export default function PatientPanelPage() {
 
   const activeApt =
     myAppointments.find((a) => a.status !== "cancelled") ?? myAppointments[0];
+  const payApt =
+    myAppointments.find((a) => a.id === payAptId) ?? activeApt;
+  const invoiceApt =
+    myAppointments.find((a) => a.id === invoiceAptId) ?? activeApt;
+  const patientCode =
+    patient.id === "pat-1"
+      ? "PT-10482"
+      : patient.id === "pat-2"
+      ? "PT-10219"
+      : patient.id === "pat-3"
+      ? "PT-10394"
+      : `PT-${patient.id.slice(-5).toUpperCase()}`;
 
   const pendingAmount = useMemo(() => {
     return myAppointments.reduce((sum, apt) => {
@@ -77,11 +92,11 @@ export default function PatientPanelPage() {
     (a) => a.paymentStatus !== "paid"
   ).length;
 
-  const bill = activeApt
+  const bill = payApt
     ? calcAppointmentTotal(
-        activeApt.consultationFee,
-        activeApt.charges,
-        activeApt.medicines,
+        payApt.consultationFee,
+        payApt.charges,
+        payApt.medicines,
         patient.plan === "paid"
       )
     : null;
@@ -114,7 +129,7 @@ export default function PatientPanelPage() {
               <strong className="font-semibold text-[#0F172A]">
                 {patient.name}
               </strong>{" "}
-              <span className="font-mono text-xs">(PT-10482)</span>
+              <span className="font-mono text-xs">({patientCode})</span>
             </span>
           </div>
 
@@ -141,15 +156,15 @@ export default function PatientPanelPage() {
                 {Math.max(unpaidCount, 1)}
               </span>
             </button>
-            <div className="hidden items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs sm:flex">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EFF6FF] font-bold text-[#1E40AF]">
+            <div className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-2 py-1.5 text-xs sm:px-2.5">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] font-bold text-[#1E40AF]">
                 {patient.name
                   .split(" ")
                   .map((n) => n[0])
                   .join("")
                   .slice(0, 2)}
               </span>
-              <span className="font-semibold text-[#0F172A]">
+              <span className="hidden font-semibold text-[#0F172A] sm:inline">
                 {patient.name.split(" ")[0]} {patient.name.split(" ")[1]?.[0]}.
               </span>
             </div>
@@ -157,7 +172,20 @@ export default function PatientPanelPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 pb-24 sm:px-6 sm:pb-24">
+        {/* Mobile Empty State Toggle */}
+        <div className="flex items-center justify-between md:hidden">
+          <span className="text-xs font-medium text-[#64748B]">
+            {patient.name} · <span className="font-mono">{patientCode}</span>
+          </span>
+          <button
+            onClick={() => setEmptyState(!emptyState)}
+            className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F172A]"
+          >
+            {emptyState ? "Show Data" : "Empty State"}
+          </button>
+        </div>
+
         {/* 4 Summary KPIs */}
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
@@ -354,7 +382,7 @@ export default function PatientPanelPage() {
                 )}
               </div>
 
-              {payModalOpen && activeApt && bill && (
+              {payModalOpen && payApt && bill && (
                 <div className="mt-4 grid gap-4 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 p-4 sm:grid-cols-2">
                   <DemoUpiQr
                     upiId={state.settings.upiId}
@@ -362,6 +390,19 @@ export default function PatientPanelPage() {
                     amount={bill.grandTotal}
                   />
                   <div className="space-y-3 text-xs">
+                    <div className="rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 font-medium text-[#1E40AF]">
+                      Paying Invoice:{" "}
+                      <span className="font-mono font-bold">
+                        {payApt.appointmentNumber}
+                      </span>{" "}
+                      ({formatINR(bill.grandTotal)})
+                      {bill.memberDiscount > 0 && (
+                        <div className="mt-0.5 text-[11px] text-[#15803D]">
+                          Paid Member 10% medicine discount applied (-
+                          {formatINR(bill.memberDiscount)})
+                        </div>
+                      )}
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -396,7 +437,7 @@ export default function PatientPanelPage() {
                     )}
                     <button
                       onClick={() => {
-                        submitPatientPayment(activeApt.id, payChoice, upiRef);
+                        submitPatientPayment(payApt.id, payChoice, upiRef);
                         setPayModalOpen(false);
                       }}
                       className="w-full rounded-lg bg-[#0F766E] py-2.5 font-semibold text-white hover:bg-[#115E59]"
@@ -443,13 +484,29 @@ export default function PatientPanelPage() {
                             <StatusPill status={apt.paymentStatus} />
                           </td>
                           <td className="px-3 py-3 text-right">
-                            <button
-                              onClick={() => setInvoiceOpen(true)}
-                              className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline"
-                            >
-                              <FileText className="h-3.5 w-3.5" />
-                              Download Invoice
-                            </button>
+                            <div className="inline-flex items-center gap-2.5">
+                              {apt.paymentStatus !== "paid" && (
+                                <button
+                                  onClick={() => {
+                                    setPayAptId(apt.id);
+                                    setPayModalOpen(true);
+                                  }}
+                                  className="font-semibold text-[#0F766E] hover:underline"
+                                >
+                                  Pay
+                                </button>
+                              )}
+                              <button
+                                onClick={() => {
+                                  setInvoiceAptId(apt.id);
+                                  setInvoiceOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline"
+                              >
+                                <FileText className="h-3.5 w-3.5" />
+                                Download Invoice
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -559,7 +616,7 @@ export default function PatientPanelPage() {
                 <div className="flex justify-between">
                   <dt className="text-[#64748B]">Patient ID</dt>
                   <dd className="font-mono font-semibold text-[#0F172A]">
-                    PT-10482
+                    {patientCode}
                   </dd>
                 </div>
                 <div className="flex justify-between">
@@ -581,18 +638,47 @@ export default function PatientPanelPage() {
                   </dd>
                 </div>
               </dl>
+
+              {patient.plan === "free" ? (
+                <div className="mt-4 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 text-xs">
+                  <div className="font-semibold text-[#1E40AF]">
+                    Upgrade to Paid Membership —{" "}
+                    {formatINR(state.settings.paidMembershipPrice)}/mo
+                  </div>
+                  <p className="mt-1 text-[#475569]">
+                    Unlock <strong>10% off medicines</strong> and{" "}
+                    <strong>₹0 consultation</strong> for a referred friend.
+                  </p>
+                  <button
+                    onClick={() => upgradePatientPlan(patient.id)}
+                    className="mt-2.5 w-full rounded-lg bg-[#2563EB] py-2 font-semibold text-white hover:bg-[#1E40AF]"
+                  >
+                    Activate Paid Membership (Demo)
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-xs text-[#15803D]">
+                  <strong>Paid Member Active</strong> · 10% medicine discount &amp;
+                  ₹0 friend referral unlocked
+                  {patient.memberExpiresAt && (
+                    <div className="mt-0.5 text-[11px]">
+                      Valid till {patient.memberExpiresAt}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </main>
 
-      {activeApt && (
+      {invoiceApt && (
         <InvoiceModal
           open={invoiceOpen}
           onClose={() => setInvoiceOpen(false)}
-          appointment={activeApt}
+          appointment={invoiceApt}
           patient={patient}
-          doctor={state.doctors.find((d) => d.id === activeApt.doctorId)}
+          doctor={state.doctors.find((d) => d.id === invoiceApt.doctorId)}
           settings={state.settings}
         />
       )}

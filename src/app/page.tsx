@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,11 +15,13 @@ import {
   HeartPulse,
   Mail,
   MapPin,
+  Menu,
   Phone,
   Pill,
   ShieldCheck,
   Siren,
   Stethoscope,
+  X,
 } from "lucide-react";
 import { useClinic } from "@/context/ClinicContext";
 import { ArogyaLogo } from "@/components/ArogyaLogo";
@@ -69,12 +71,13 @@ export default function HomePage() {
   const { state, startTour, loginAsRole } = useClinic();
   const router = useRouter();
   const { settings, doctors } = state;
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       {/* Stitch Public Header */}
       <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <ArogyaLogo subtitle="Multispeciality Clinic" />
 
           <nav className="hidden items-center gap-7 text-[13px] font-medium text-[#64748B] lg:flex">
@@ -95,10 +98,10 @@ export default function HomePage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               onClick={() => startTour(0)}
-              title="Start 10-step Guided Tour"
+              title="Start Guided Tour"
               className="hidden items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] sm:inline-flex"
             >
               <Compass className="h-3.5 w-3.5 text-[#2563EB]" />
@@ -106,10 +109,10 @@ export default function HomePage() {
             </button>
             <Link
               href="/emergency"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 py-2 text-xs font-semibold text-white hover:bg-[#B91C1C]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-2.5 py-2 text-xs font-semibold text-white hover:bg-[#B91C1C] sm:px-3"
             >
-              <Siren className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Emergency</span>
+              <Siren className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden min-[400px]:inline">Emergency</span>
             </Link>
             <Link
               href="/login"
@@ -122,12 +125,84 @@ export default function HomePage() {
                 loginAsRole("patient");
                 router.push("/patient");
               }}
-              className="inline-flex items-center rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+              className="hidden items-center rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF] sm:inline-flex"
             >
               Book Appointment
             </button>
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
+              className="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-white p-2 text-[#0F172A] hover:bg-[#F1F5F9] lg:hidden"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-4 w-4" />
+              ) : (
+                <Menu className="h-4 w-4" />
+              )}
+            </button>
           </div>
         </div>
+
+        {/* Full Mobile/Tablet Navigation Drawer — nothing hidden! */}
+        {mobileMenuOpen && (
+          <div className="border-t border-[#E2E8F0] bg-white px-4 py-4 lg:hidden">
+            <nav className="grid grid-cols-2 gap-2 text-sm font-medium text-[#0F172A]">
+              {[
+                { href: "#top", label: "Home" },
+                { href: "#services", label: "Services" },
+                { href: "#doctors", label: "Doctors" },
+                { href: "#how-it-works", label: "About" },
+                { href: "#contact", label: "Contact" },
+              ].map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-lg bg-[#F8FAFC] px-3 py-2 text-xs font-semibold hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                >
+                  {link.label}
+                </a>
+              ))}
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  startTour(0);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#EFF6FF] px-3 py-2 text-left text-xs font-semibold text-[#1E40AF]"
+              >
+                <Compass className="h-3.5 w-3.5" />
+                Guided Tour
+              </button>
+            </nav>
+
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#F1F5F9] pt-3">
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg border border-[#E2E8F0] bg-white py-2 text-center text-xs font-semibold text-[#0F172A]"
+              >
+                Patient Login
+              </Link>
+              <Link
+                href="/staff-login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg border border-[#E2E8F0] bg-[#F0FDFA] py-2 text-center text-xs font-semibold text-[#0F766E]"
+              >
+                Staff Portal
+              </Link>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  loginAsRole("patient");
+                  router.push("/patient");
+                }}
+                className="col-span-2 rounded-lg bg-[#2563EB] py-2.5 text-xs font-semibold text-white"
+              >
+                Book Appointment
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       <main id="top" className="mx-auto max-w-7xl space-y-16 px-4 py-10 sm:px-6 lg:py-14">
@@ -482,7 +557,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-[#E2E8F0] bg-white">
+      <footer className="border-t border-[#E2E8F0] bg-white pb-16 sm:pb-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-[#64748B] sm:px-6">
           <span>© 2026 {settings.clinicName}. All rights reserved.</span>
           <div className="flex items-center gap-5">

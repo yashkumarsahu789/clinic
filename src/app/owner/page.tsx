@@ -74,6 +74,38 @@ export default function OwnerPanelPage() {
   ).length;
   const outOfStockCount = state.medicines.filter((m) => m.stock === 0).length;
 
+  const rangeMultiplier = range === "today" ? 0.08 : range === "week" ? 0.32 : 1;
+  const kpiRevenue = Math.round(1482500 * rangeMultiplier) + todayRevenue;
+  const kpiPending = Math.round(42300 * rangeMultiplier);
+  const kpiPatients =
+    range === "today"
+      ? 39 + state.appointments.length
+      : range === "week"
+      ? 296
+      : 3840;
+  const rangeLabel =
+    range === "today"
+      ? "Today"
+      : range === "week"
+      ? "This Week"
+      : "Monthly";
+
+  const scrollToOwnerSection = (navId: string) => {
+    setActiveNav(navId);
+    const map: Record<string, string> = {
+      overview: "tour-owner-overview",
+      reports: "owner-analytics-section",
+      staff: "tour-owner-ops",
+      billing: "owner-transactions-section",
+      inventory: "owner-inventory-section",
+      audit: "owner-transactions-section",
+    };
+    const el = document.getElementById(map[navId] ?? "tour-owner-overview");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
       {/* Desktop Left Sidebar */}
@@ -88,7 +120,7 @@ export default function OwnerPanelPage() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveNav(item.id)}
+                onClick={() => scrollToOwnerSection(item.id)}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
                   active
                     ? "bg-[#EFF6FF] font-semibold text-[#2563EB]"
@@ -166,11 +198,19 @@ export default function OwnerPanelPage() {
               <Stethoscope className="h-3.5 w-3.5" />
               <span>{activeView === "owner" ? "Doctor View" : "Owner View"}</span>
             </button>
-            <div className="hidden items-center gap-2 text-xs md:flex">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] font-bold text-[#1E40AF]">
+            <button
+              onClick={() => router.push("/staff-login")}
+              title="Switch Role"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] lg:hidden"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Role</span>
+            </button>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] font-bold text-[#1E40AF]">
                 VD
               </span>
-              <div className="leading-tight">
+              <div className="hidden leading-tight md:block">
                 <div className="font-semibold text-[#0F172A]">
                   Vikram Deshmukh
                 </div>
@@ -187,7 +227,7 @@ export default function OwnerPanelPage() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveNav(item.id)}
+                onClick={() => scrollToOwnerSection(item.id)}
                 className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   active
                     ? "bg-[#EFF6FF] text-[#2563EB]"
@@ -203,72 +243,72 @@ export default function OwnerPanelPage() {
         {activeView === "doctor" ? (
           <DoctorWorkspace doctorIdOverride="doc-1" embedded />
         ) : (
-          <main className="space-y-6 p-4 sm:p-6">
+          <main className="space-y-6 p-4 pb-24 sm:p-6 sm:pb-24">
             {/* 6 Executive KPIs */}
             <section
               id="tour-owner-overview"
               className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
             >
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
                 <div className="text-[11px] font-medium text-[#64748B]">
-                  Total Patients
+                  {rangeLabel} Patients
                 </div>
-                <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A]">
-                  3,840
+                <div className="tabular-nums mt-1 text-lg font-bold text-[#0F172A] sm:text-xl">
+                  {kpiPatients.toLocaleString("en-IN")}
                 </div>
                 <div className="mt-1 text-[11px] font-medium text-[#16A34A]">
                   +12.4% MoM
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
                 <div className="text-[11px] font-medium text-[#64748B]">
                   Today&apos;s Appointments
                 </div>
-                <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A]">
+                <div className="tabular-nums mt-1 text-lg font-bold text-[#0F172A] sm:text-xl">
                   {39 + state.appointments.length}
                 </div>
                 <div className="mt-1 text-[11px] text-[#64748B]">
                   7 waiting now
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
                 <div className="text-[11px] font-medium text-[#64748B]">
-                  Monthly Revenue
+                  {rangeLabel} Revenue
                 </div>
-                <div className="tabular-nums mt-1 text-xl font-bold text-[#2563EB]">
-                  {formatINR(1482500 + todayRevenue)}
+                <div className="tabular-nums mt-1 truncate text-lg font-bold text-[#2563EB] sm:text-xl">
+                  {formatINR(kpiRevenue)}
                 </div>
                 <div className="mt-1 text-[11px] font-medium text-[#16A34A]">
-                  +9.1% vs Nov
+                  +9.1% vs prev
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
                 <div className="text-[11px] font-medium text-[#64748B]">
                   Pending Payments
                 </div>
-                <div className="tabular-nums mt-1 text-xl font-bold text-[#EA580C]">
-                  ₹42,300
+                <div className="tabular-nums mt-1 truncate text-lg font-bold text-[#EA580C] sm:text-xl">
+                  {formatINR(kpiPending)}
                 </div>
                 <div className="mt-1 text-[11px] text-[#64748B]">
-                  18 invoices
+                  {range === "today" ? "3" : range === "week" ? "9" : "18"} invoices
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
                 <div className="text-[11px] font-medium text-[#64748B]">
                   Active Doctors
                 </div>
-                <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A]">
+                <div className="tabular-nums mt-1 text-lg font-bold text-[#0F172A] sm:text-xl">
                   12
                 </div>
                 <div className="mt-1 text-[11px] font-medium text-[#0F766E]">
                   5 departments
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+              <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
                 <div className="text-[11px] font-medium text-[#64748B]">
                   Completion Rate
                 </div>
-                <div className="tabular-nums mt-1 text-xl font-bold text-[#16A34A]">
+                <div className="tabular-nums mt-1 text-lg font-bold text-[#16A34A] sm:text-xl">
                   94.2%
                 </div>
                 <div className="mt-1 text-[11px] text-[#64748B]">
@@ -277,11 +317,36 @@ export default function OwnerPanelPage() {
               </div>
             </section>
 
+            {/* Mobile/Tablet Date Range Switcher */}
+            <div className="flex rounded-lg bg-[#F1F5F9] p-1 text-xs font-semibold sm:hidden">
+              {(
+                [
+                  { id: "today", label: "Today" },
+                  { id: "week", label: "This Week" },
+                  { id: "month", label: "This Month" },
+                ] as const
+              ).map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => setRange(r.id)}
+                  className={`flex-1 rounded-md px-2 py-1.5 transition ${
+                    range === r.id
+                      ? "bg-white text-[#0F172A] shadow-sm"
+                      : "text-[#64748B]"
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+
             {/* Revenue Trend & Department Distribution */}
-            <OwnerAnalytics
-              appointments={state.appointments}
-              todayRevenue={todayRevenue}
-            />
+            <div id="owner-analytics-section" className="scroll-mt-24">
+              <OwnerAnalytics
+                appointments={state.appointments}
+                todayRevenue={todayRevenue}
+              />
+            </div>
 
             {/* Staff & Doctor Management */}
             <section
@@ -409,7 +474,10 @@ export default function OwnerPanelPage() {
             </section>
 
             {/* Bottom Split: Recent Transactions + Security & Audit Logs */}
-            <section className="grid gap-6 lg:grid-cols-12">
+            <section
+              id="owner-transactions-section"
+              className="grid scroll-mt-24 gap-6 lg:grid-cols-12"
+            >
               <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-[18px] font-semibold text-[#0F172A]">
@@ -519,7 +587,10 @@ export default function OwnerPanelPage() {
             </section>
 
             {/* Pharmacy Inventory Summary Bar */}
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white p-5">
+            <section
+              id="owner-inventory-section"
+              className="flex scroll-mt-24 flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white p-5"
+            >
               <div className="flex flex-wrap gap-8 text-xs">
                 <div>
                   <div className="text-[#64748B]">Total Inventory Items</div>

@@ -115,6 +115,22 @@ export default function ReceptionistPanelPage() {
     setWalkinOpen(false);
   };
 
+  const scrollToSection = (navId: string) => {
+    setActiveNav(navId);
+    const map: Record<string, string> = {
+      overview: "reception-kpis",
+      queue: "tour-reception-walkin",
+      appointments: "tour-reception-walkin",
+      billing: "tour-reception-payments",
+      referrals: "reception-referrals",
+      inventory: "reception-inventory",
+    };
+    const el = document.getElementById(map[navId] ?? "reception-kpis");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
       {/* Desktop Left Sidebar (240px) */}
@@ -129,7 +145,7 @@ export default function ReceptionistPanelPage() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveNav(item.id)}
+                onClick={() => scrollToSection(item.id)}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
                   active
                     ? "bg-[#EFF6FF] font-semibold text-[#2563EB]"
@@ -192,11 +208,18 @@ export default function ReceptionistPanelPage() {
                 {lowStockMeds.length + state.emergencyCalls.length}
               </span>
             </button>
-            <div className="hidden items-center gap-2 text-xs sm:flex">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F0FDFA] font-bold text-[#0F766E]">
+            <button
+              onClick={() => router.push("/staff-login")}
+              title="Switch Role"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] lg:hidden"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+            </button>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F0FDFA] font-bold text-[#0F766E]">
                 KR
               </span>
-              <div className="leading-tight">
+              <div className="hidden leading-tight sm:block">
                 <div className="font-semibold text-[#0F172A]">Kavita Rao</div>
                 <div className="text-[10px] text-[#64748B]">Receptionist</div>
               </div>
@@ -221,7 +244,7 @@ export default function ReceptionistPanelPage() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveNav(item.id)}
+                  onClick={() => scrollToSection(item.id)}
                   className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? "bg-[#EFF6FF] text-[#2563EB]"
@@ -235,7 +258,7 @@ export default function ReceptionistPanelPage() {
           </div>
         </div>
 
-        <main className="space-y-6 p-4 sm:p-6">
+        <main className="space-y-6 p-4 pb-24 sm:p-6 sm:pb-24">
           {/* Page Header + Action Buttons */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -272,7 +295,10 @@ export default function ReceptionistPanelPage() {
           </div>
 
           {/* 5 KPI Cards */}
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <section
+            id="reception-kpis"
+            className="grid scroll-mt-24 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+          >
             <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
               <div className="text-xs text-[#64748B]">Total Patients Today</div>
               <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
@@ -485,7 +511,10 @@ export default function ReceptionistPanelPage() {
 
             {/* Right: Referral Management + Pharmacy Inventory Alerts */}
             <div className="space-y-6 lg:col-span-5">
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+              <div
+                id="reception-referrals"
+                className="scroll-mt-24 rounded-xl border border-[#E2E8F0] bg-white p-5"
+              >
                 <h2 className="text-[18px] font-semibold text-[#0F172A]">
                   Referral Management
                 </h2>
@@ -522,7 +551,10 @@ export default function ReceptionistPanelPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+              <div
+                id="reception-inventory"
+                className="scroll-mt-24 rounded-xl border border-[#E2E8F0] bg-white p-5"
+              >
                 <div className="flex items-center justify-between">
                   <h2 className="text-[18px] font-semibold text-[#0F172A]">
                     Pharmacy Inventory Alerts

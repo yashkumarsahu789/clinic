@@ -52,18 +52,33 @@ const STAFF_META: Record<
 };
 
 export default function StaffLoginPage() {
-  const { loginAsRole } = useClinic();
+  const { state, loginAsRole, showToast } = useClinic();
   const router = useRouter();
   const [roleTab, setRoleTab] = useState<StaffTab>("receptionist");
   const [staffId, setStaffId] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const meta = STAFF_META[roleTab];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
+    const code = staffId.trim().toUpperCase();
+    if (code) {
+      const matched = state.staff.find(
+        (s) => s.staffCode.toUpperCase() === code
+      );
+      if (matched && !matched.active) {
+        setErrorMsg(
+          `Access suspended: ${matched.name} (${matched.staffCode}) is currently deactivated by the Clinic Owner.`
+        );
+        return;
+      }
+    }
     loginAsRole(meta.role);
+    showToast(`Signed in as ${meta.label}`);
     router.push(meta.dest);
   };
 
@@ -193,6 +208,12 @@ export default function StaffLoginPage() {
                 </button>
               </div>
             </div>
+
+            {errorMsg && (
+              <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                {errorMsg}
+              </div>
+            )}
 
             <button
               type="submit"
