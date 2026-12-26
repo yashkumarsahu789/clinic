@@ -34,14 +34,16 @@ export default function PatientPanelPage() {
       : state.patients[0]?.id;
 
   const patient =
-    state.patients.find((p) => p.id === patientId) ?? state.patients[0];
+    state.patients.find((p) => p.id === patientId) ?? state.patients[0] ?? null;
 
   const myAppointments = useMemo(
     () =>
-      state.appointments
-        .filter((a) => a.patientId === patient.id)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [state.appointments, patient.id]
+      patient
+        ? state.appointments
+            .filter((a) => a.patientId === patient.id)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        : [],
+    [state.appointments, patient]
   );
 
   const [invoiceOpen, setInvoiceOpen] = useState(false);
@@ -63,16 +65,14 @@ export default function PatientPanelPage() {
     myAppointments.find((a) => a.id === payAptId) ?? activeApt;
   const invoiceApt =
     myAppointments.find((a) => a.id === invoiceAptId) ?? activeApt;
-  const patientCode =
-    patient.id === "pat-1"
+  const patientCode = patient
+    ? patient.id === "pat-1"
       ? "PT-10482"
-      : patient.id === "pat-2"
-      ? "PT-10219"
-      : patient.id === "pat-3"
-      ? "PT-10394"
-      : `PT-${patient.id.slice(-5).toUpperCase()}`;
+      : `PT-${patient.id.slice(-5).toUpperCase()}`
+    : "—";
 
   const pendingAmount = useMemo(() => {
+    if (!patient) return 0;
     return myAppointments.reduce((sum, apt) => {
       if (apt.paymentStatus === "paid") return sum;
       return (
@@ -85,20 +85,64 @@ export default function PatientPanelPage() {
         ).grandTotal
       );
     }, 0);
-  }, [myAppointments, patient.plan]);
+  }, [myAppointments, patient]);
 
   const unpaidCount = myAppointments.filter(
     (a) => a.paymentStatus !== "paid"
   ).length;
 
-  const bill = payApt
-    ? calcAppointmentTotal(
-        payApt.consultationFee,
-        payApt.charges,
-        payApt.medicines,
-        patient.plan === "paid"
-      )
-    : null;
+  const bill =
+    payApt && patient
+      ? calcAppointmentTotal(
+          payApt.consultationFee,
+          payApt.charges,
+          payApt.medicines,
+          patient.plan === "paid"
+        )
+      : null;
+
+  if (!patient) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC]">
+        <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+            <ArogyaLogo subtitle="" />
+            <Link
+              href="/signup"
+              className="rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+            >
+              Create Account
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto max-w-lg px-4 py-16 text-center">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8">
+            <h1 className="text-xl font-bold text-[#0F172A]">
+              No Patient Account Found
+            </h1>
+            <p className="mt-2 text-sm text-[#64748B]">
+              Create a patient account to book appointments, track live tokens,
+              and manage billing.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/signup"
+                className="rounded-lg bg-[#2563EB] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1E40AF]"
+              >
+                Create Account
+              </Link>
+              <Link
+                href="/"
+                className="rounded-lg border border-[#E2E8F0] bg-white px-5 py-2.5 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+              >
+                Back to Home
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   const handleBook = (e: React.FormEvent) => {
     e.preventDefault();

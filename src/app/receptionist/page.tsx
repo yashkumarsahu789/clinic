@@ -294,21 +294,21 @@ export default function ReceptionistPanelPage() {
             className="grid scroll-mt-24 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
           >
             <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-              <div className="text-xs text-[#64748B]">Total Patients Today</div>
+              <div className="text-xs text-[#64748B]">Total Patients</div>
               <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
-                {45 + state.patients.length}
+                {state.patients.length}
               </div>
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-              <div className="text-xs text-[#64748B]">Appointments Today</div>
+              <div className="text-xs text-[#64748B]">Appointments</div>
               <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A]">
-                {39 + state.appointments.length}
+                {state.appointments.length}
               </div>
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
               <div className="text-xs text-[#64748B]">Waiting Patients</div>
               <div className="tabular-nums mt-1 text-2xl font-bold text-[#EA580C]">
-                {waitingCount + 5}
+                {waitingCount}
               </div>
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
@@ -316,7 +316,7 @@ export default function ReceptionistPanelPage() {
                 Completed Consultations
               </div>
               <div className="tabular-nums mt-1 text-2xl font-bold text-[#16A34A]">
-                {completedCount + 31}
+                {completedCount}
               </div>
             </div>
             <div className="col-span-2 rounded-xl border border-[#E2E8F0] bg-white p-4 sm:col-span-1">

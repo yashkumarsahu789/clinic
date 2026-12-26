@@ -120,7 +120,7 @@ export function DoctorWorkspace({
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <span className="hidden rounded-lg bg-[#F1F5F9] px-3 py-1.5 text-xs font-medium text-[#0F172A] tabular-nums md:inline-flex">
-                25/12/2026 · Consultations: 14 / 22
+                Consultations: {state.appointments.filter((a) => a.status === "completed").length} / {state.appointments.length}
               </span>
               <Link
                 href="/emergency"
@@ -150,7 +150,7 @@ export function DoctorWorkspace({
           <div className="flex items-center justify-between border-t border-[#F1F5F9] bg-[#F8FAFC] px-4 py-1.5 text-[11px] font-medium text-[#64748B] md:hidden">
             <span>25/12/2026</span>
             <span className="tabular-nums text-[#0F172A]">
-              Consultations: 14 / 22
+              Consultations: {state.appointments.filter((a) => a.status === "completed").length} / {state.appointments.length}
             </span>
           </div>
         </header>
@@ -226,7 +226,17 @@ export function DoctorWorkspace({
           id="tour-doctor-session"
           className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-6"
         >
-          {selectedApt && (
+          {!selectedApt ? (
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-center">
+              <h2 className="text-base font-semibold text-[#0F172A]">
+                No Patients in Queue
+              </h2>
+              <p className="mt-1 text-xs text-[#64748B]">
+                New online bookings and walk-in registrations will appear here
+                automatically.
+              </p>
+            </div>
+          ) : (
             <>
               {/* Patient Header + 6 Vitals Strip */}
               <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5">

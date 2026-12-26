@@ -32,8 +32,8 @@ export default function EmergencyPage() {
   const handleDispatch = () => {
     setFlow("connecting");
     logEmergencyCall({
-      callerName: patient.name,
-      phone: patient.phone,
+      callerName: patient?.name ?? "Guest Caller",
+      phone: patient?.phone ?? state.settings.clinicPhone,
       reason: note || "Immediate Emergency Triage Assistance",
       assignedDoctorId: state.doctors[0].id,
     });
@@ -77,7 +77,7 @@ export default function EmergencyPage() {
           <div>
             <div className="text-[#64748B]">Patient (Authorized)</div>
             <div className="mt-1 font-bold text-[#0F172A]">
-              {patient.name} (PT-10482)
+              {patient ? `${patient.name}` : "Guest Caller"}
             </div>
           </div>
           <div>

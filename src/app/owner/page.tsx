@@ -74,15 +74,35 @@ export default function OwnerPanelPage() {
   ).length;
   const outOfStockCount = state.medicines.filter((m) => m.stock === 0).length;
 
-  const rangeMultiplier = range === "today" ? 0.08 : range === "week" ? 0.32 : 1;
-  const kpiRevenue = Math.round(1482500 * rangeMultiplier) + todayRevenue;
-  const kpiPending = Math.round(42300 * rangeMultiplier);
-  const kpiPatients =
-    range === "today"
-      ? 39 + state.appointments.length
-      : range === "week"
-      ? 296
-      : 3840;
+  const pendingRevenue = state.appointments.reduce((sum, a) => {
+    if (a.paymentStatus === "paid") return sum;
+    const pat = state.patients.find((p) => p.id === a.patientId);
+    return (
+      sum +
+      calcAppointmentTotal(
+        a.consultationFee,
+        a.charges,
+        a.medicines,
+        pat?.plan === "paid"
+      ).grandTotal
+    );
+  }, 0);
+  const completedCount = state.appointments.filter(
+    (a) => a.status === "completed"
+  ).length;
+  const waitingCount = state.appointments.filter(
+    (a) => a.status === "waiting" || a.status === "pending_verification"
+  ).length;
+  const completionPct = state.appointments.length
+    ? Math.round((completedCount / state.appointments.length) * 100)
+    : 0;
+  const pendingInvoices = state.appointments.filter(
+    (a) => a.paymentStatus !== "paid"
+  ).length;
+
+  const kpiRevenue = todayRevenue;
+  const kpiPending = pendingRevenue;
+  const kpiPatients = state.patients.length;
   const rangeLabel =
     range === "today"
       ? "Today"
@@ -265,10 +285,10 @@ export default function OwnerPanelPage() {
                   Today&apos;s Appointments
                 </div>
                 <div className="tabular-nums mt-1 text-lg font-bold text-[#0F172A] sm:text-xl">
-                  {39 + state.appointments.length}
+                  {state.appointments.length}
                 </div>
                 <div className="mt-1 text-[11px] text-[#64748B]">
-                  7 waiting now
+                  {waitingCount} waiting now
                 </div>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
@@ -290,7 +310,7 @@ export default function OwnerPanelPage() {
                   {formatINR(kpiPending)}
                 </div>
                 <div className="mt-1 text-[11px] text-[#64748B]">
-                  {range === "today" ? "3" : range === "week" ? "9" : "18"} invoices
+                  {pendingInvoices} invoices
                 </div>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
@@ -298,10 +318,10 @@ export default function OwnerPanelPage() {
                   Active Doctors
                 </div>
                 <div className="tabular-nums mt-1 text-lg font-bold text-[#0F172A] sm:text-xl">
-                  12
+                  {state.doctors.length}
                 </div>
                 <div className="mt-1 text-[11px] font-medium text-[#0F766E]">
-                  5 departments
+                  {state.doctors.length} specialists
                 </div>
               </div>
               <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
@@ -309,10 +329,10 @@ export default function OwnerPanelPage() {
                   Completion Rate
                 </div>
                 <div className="tabular-nums mt-1 text-lg font-bold text-[#16A34A] sm:text-xl">
-                  94.2%
+                  {completionPct}%
                 </div>
                 <div className="mt-1 text-[11px] text-[#64748B]">
-                  Avg wait 12m
+                  {completedCount} completed
                 </div>
               </div>
             </section>
@@ -595,7 +615,7 @@ export default function OwnerPanelPage() {
                 <div>
                   <div className="text-[#64748B]">Total Inventory Items</div>
                   <div className="tabular-nums mt-0.5 text-lg font-bold text-[#0F172A]">
-                    248
+                    {state.medicines.length}
                   </div>
                 </div>
                 <div>

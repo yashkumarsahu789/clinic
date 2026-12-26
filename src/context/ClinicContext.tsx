@@ -23,7 +23,7 @@ import { INITIAL_CLINIC_STATE, TODAY } from "@/data/mockData";
 import { TourMode } from "@/data/tourSteps";
 import { calcAppointmentTotal } from "@/lib/format";
 
-const STORAGE_KEY = "carepulse_clinic_state_v1";
+const STORAGE_KEY = "arogyacare_clinic_state_v2";
 
 interface NewAppointmentInput {
   patientId?: string;
@@ -219,11 +219,16 @@ export function ClinicProvider({ children }: { children: React.ReactNode }) {
         const pat =
           state.patients.find((p) => p.id === opts?.patientId) ??
           state.patients[0];
-        user = {
-          role: "patient",
-          name: pat.name,
-          patientId: pat.id,
-        };
+        user = pat
+          ? {
+              role: "patient",
+              name: pat.name,
+              patientId: pat.id,
+            }
+          : {
+              role: "patient",
+              name: "Guest Patient",
+            };
       } else if (role === "receptionist") {
         user = {
           role: "receptionist",
